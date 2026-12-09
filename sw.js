@@ -1,9 +1,11 @@
-const CACHE_NAME = "fitness-space-v6";
+const CACHE_NAME = "fitness-space-v7";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon.svg",
+  "./assets/app-icon-180.png",
+  "./assets/app-icon-512.png",
   "./assets/chest.jpg",
   "./assets/back.jpg",
   "./assets/shoulder.jpg",

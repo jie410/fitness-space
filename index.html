@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="健身空间">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/app-icon-180.png">
 <title>健身空间 · 力量训练助手</title>
 <style>
   :root{
@@ -200,6 +200,7 @@
   }
   .part-card.recommended .part-ico{border-color:rgba(200,241,105,.55)}
   .part-img{width:100%; height:100%; object-fit:cover; display:block; transform:scale(1.08)}
+  .part-char-fallback{font-size:22px; font-weight:800; color:var(--lime); line-height:1}
   .part-main{flex:1; min-width:0}
   .part-name-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
   .part-name{font-size:18px; font-weight:800; line-height:1.2}
@@ -277,17 +278,49 @@
     display:inline-block; margin-top:4px; font-size:11px; font-weight:700;
     color:var(--info-ink); background:var(--info-bg); padding:1px 7px; border-radius:6px;
   }
-  .ex-edit-btns{display:flex; gap:6px; flex:0 0 auto}
+  .ex-edit-btns{display:flex; gap:5px; flex:0 0 auto; align-items:center}
   .ex-edit-btns button{
     border:1px solid var(--line); background:var(--surface2); border-radius:8px;
-    padding:4px 10px; font-size:12px; font-weight:700; min-height:34px;
+    padding:4px 9px; font-size:12px; font-weight:700; min-height:34px; min-width:32px;
   }
+  .ex-edit-btns button:disabled{opacity:.35; cursor:default}
   .ex-edit-btns button.danger{color:var(--danger)}
-  .plan-add-row{border-top:1px solid var(--line); padding:10px 16px; background:var(--surface2)}
-  .plan-add-row button{
-    width:100%; border:1px dashed var(--line); background:var(--surface);
-    border-radius:10px; padding:9px; font-size:14px; font-weight:700; color:var(--accent); min-height:42px;
+  .plan-add-row{
+    border-top:1px solid var(--line); padding:10px 16px; background:var(--surface2);
+    display:flex; gap:8px; align-items:center;
   }
+  .plan-add-row button{
+    flex:1; border:1px dashed var(--line); background:var(--surface);
+    border-radius:10px; padding:9px; font-size:13px; font-weight:700; color:var(--accent); min-height:42px;
+  }
+  .plan-add-row button.del-part{
+    flex:0 0 auto; border-style:solid; color:var(--danger); padding:9px 12px;
+  }
+
+  /* Exercise Trend Card */
+  .trend-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px 16px; margin-bottom:14px; box-shadow:var(--shadow);
+  }
+  .trend-head{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px}
+  .trend-title{font-size:15px; font-weight:800}
+  .trend-select{
+    max-width:58%; padding:6px 10px; border:1px solid var(--line); border-radius:10px;
+    background:var(--surface2); font-size:13px; font-weight:700; min-height:36px;
+  }
+  .trend-kpis{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px;
+  }
+  .trend-kpi{
+    background:var(--surface2); border:1px solid var(--line); border-radius:10px;
+    padding:8px 10px;
+  }
+  .trend-kpi .v{font-size:16px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums}
+  .trend-kpi .v.pr{color:var(--accent)}
+  .trend-kpi .k{font-size:11px; color:var(--muted); margin-top:2px}
+  .trend-chart-wrap{width:100%; overflow:hidden}
+  .trend-chart-wrap svg{width:100%; height:auto; display:block}
+  .trend-note{font-size:12px; color:var(--muted); text-align:center; padding:8px 0 2px}
 
   /* Records Page */
   .rec-summary{
@@ -581,6 +614,7 @@
     <div class="plan-toolbar">
       <span class="hint" id="planHint">点开部位查看动作与上次重量</span>
       <div class="acts">
+        <button class="btn sm primary" id="addPartBtn" style="display:none">＋ 新增部位</button>
         <button class="btn sm" id="toggleEditPlanBtn">编辑计划</button>
         <button class="btn sm danger" id="resetPlanBtn" style="display:none">恢复默认</button>
       </div>
@@ -602,6 +636,7 @@
       </button>
     </div>
     <div class="notice" id="storageNotice" style="display:none"></div>
+    <div id="trendWrap"></div>
     <div class="filter-bar" id="recordFilterBar" aria-label="按部位筛选"></div>
     <div id="recordList"></div>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
@@ -721,9 +756,11 @@
   var ICO_VOL_ON = '<svg class="ico" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>';
   var ICO_VOL_OFF = '<svg class="ico" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
 
-  function partIcon(id){
+  function partIcon(id, char){
     var src = PART_IMAGES[id];
-    return src ? '<img class="part-img" src="'+src+'" alt="" loading="lazy" decoding="async">' : PART_FALLBACK_SVG;
+    if(src) return '<img class="part-img" src="'+src+'" alt="" loading="lazy" decoding="async">';
+    if(char) return '<span class="part-char-fallback">'+esc(char)+'</span>';
+    return PART_FALLBACK_SVG;
   }
 
   /* ---------- 默认计划数据 ---------- */
@@ -834,6 +871,7 @@
   var toastTimer = null;
   var editingPlan = false;
   var recordFilter = "all";
+  var selectedTrendEx = "";
 
   function $(id){ return document.getElementById(id); }
   function partById(id){ for(var i=0;i<PARTS.length;i++) if(PARTS[i].id===id) return PARTS[i]; return null; }
@@ -1061,7 +1099,7 @@
       var isRec = recId && p.id === recId;
       var wideCls = (PARTS.length % 2 === 1 && i === PARTS.length - 1) ? " wide" : "";
       return '<button class="part-card'+wideCls+(isRec?' recommended':'')+'" data-start="'+esc(p.id)+'" aria-label="开始'+esc(p.name)+'">'+
-        '<span class="part-ico">'+partIcon(p.id)+'</span>'+
+        '<span class="part-ico">'+partIcon(p.id, p.char)+'</span>'+
         '<span class="part-main"><span class="part-name-row"><span class="part-name">'+esc(p.name)+'</span>'+
         (isRec?'<span class="badge">建议今天练</span>':'')+'</span>'+
         '<span class="part-sub" style="display:block">'+esc(p.sub)+'</span>'+
@@ -1112,17 +1150,94 @@
     });
   }
 
+  function openNewPartSheet(){
+    showSheet(
+      '<h2>新增自定义部位</h2>'+
+      '<p>例如「腿日」「有氧日」，添加后即可在首页直接开练。</p>'+
+      '<div class="form-grid" style="margin-top:10px">'+
+        '<label>部位名称<input id="npName" type="text" maxlength="20" placeholder="例如 腿日"></label>'+
+        '<label>图标单字<input id="npChar" type="text" maxlength="2" placeholder="例如 腿"></label>'+
+        '<label class="full">目标肌群说明（可选）<input id="npSub" type="text" maxlength="40" placeholder="例如 股四头肌 · 臀 · 腘绳肌"></label>'+
+        '<label class="full">第 1 个动作名称<input id="npExName" type="text" maxlength="40" placeholder="例如 杠铃深蹲"></label>'+
+        '<label>组数<input id="npExSets" type="number" inputmode="numeric" min="1" max="20" value="4"></label>'+
+        '<label>默认次数（可留空）<input id="npExReps" type="number" inputmode="numeric" min="1" max="500" value="10"></label>'+
+      '</div>'+
+      '<div class="btn-row"><button class="btn primary" id="npSave">创建部位</button><button class="btn" id="npCancel">取消</button></div>'
+    );
+    $("npCancel").addEventListener("click", hideSheet);
+    $("npSave").addEventListener("click", function(){
+      var name = $("npName").value.trim();
+      var exName = $("npExName").value.trim();
+      if(!name){ toast("请填写部位名称"); return; }
+      if(!exName){ toast("请至少填写第 1 个动作名称"); return; }
+      var ch = ($("npChar").value.trim() || name.slice(0,1)).slice(0,2);
+      var sub = $("npSub").value.trim() || "自定义分化";
+      var sets = Math.max(1, Math.min(20, parseInt($("npExSets").value, 10) || 4));
+      var repsRaw = $("npExReps").value.trim();
+      var reps = repsRaw === "" ? null : Math.max(1, Math.min(500, parseInt(repsRaw, 10) || 10));
+      var tgt = sets + " 组" + (reps ? " × " + reps + " 次" : "");
+      PARTS.push({
+        id: "custom-" + Date.now(),
+        char: ch,
+        name: name,
+        sub: sub,
+        exercises: [{ name: exName, sets: sets, target: tgt, reps: reps }]
+      });
+      persistPlan();
+      hideSheet();
+      renderAllHome();
+      toast("已新增部位「" + name + "」");
+    });
+  }
+
+  function confirmDeletePart(partId){
+    var part = partById(partId);
+    if(!part) return;
+    if(PARTS.length <= 1){ toast("至少保留 1 个训练部位"); return; }
+    showSheet(
+      '<h2>删除部位「'+esc(part.name)+'」？</h2>'+
+      '<p>会从计划列表移除该部位及其动作，不会删除历史训练记录。</p>'+
+      '<div class="btn-row"><button class="btn danger" id="confirmDelPart">确认删除</button>'+
+      '<button class="btn" id="cancelDelPart">取消</button></div>'
+    );
+    $("cancelDelPart").addEventListener("click", hideSheet);
+    $("confirmDelPart").addEventListener("click", function(){
+      PARTS = PARTS.filter(function(p){ return p.id !== partId; });
+      persistPlan();
+      hideSheet();
+      renderAllHome();
+      toast("已删除部位「" + part.name + "」");
+    });
+  }
+
+  function moveExercise(partId, exIdx, delta){
+    var part = partById(partId);
+    if(!part) return;
+    var nextIdx = exIdx + delta;
+    if(nextIdx < 0 || nextIdx >= part.exercises.length) return;
+    var tmp = part.exercises[exIdx];
+    part.exercises[exIdx] = part.exercises[nextIdx];
+    part.exercises[nextIdx] = tmp;
+    persistPlan();
+    renderAllHome();
+  }
+
   function renderPlan(){
     $("toggleEditPlanBtn").textContent = editingPlan ? "完成编辑" : "编辑计划";
     $("toggleEditPlanBtn").classList.toggle("primary", editingPlan);
+    $("addPartBtn").style.display = editingPlan ? "" : "none";
     $("resetPlanBtn").style.display = editingPlan ? "" : "none";
-    $("planHint").textContent = editingPlan ? "修改、删除或新增动作，改动自动保存" : "点开部位查看动作与上次重量";
+    $("planHint").textContent = editingPlan ? "可新增部位、调整动作顺序或增删改动作" : "点开部位查看动作与上次重量";
 
     $("planList").innerHTML = PARTS.map(function(p,idx){
       var rows = p.exercises.map(function(e, exIdx){
         var lastW = savedWeights[weightKey(p.id, e.name)];
         var right = editingPlan
-          ? '<span class="ex-edit-btns"><button data-ed-part="'+esc(p.id)+'" data-ed-idx="'+exIdx+'">改</button><button class="danger" data-del-part="'+esc(p.id)+'" data-del-idx="'+exIdx+'">删</button></span>'
+          ? '<span class="ex-edit-btns">'+
+              '<button data-mv-part="'+esc(p.id)+'" data-mv-idx="'+exIdx+'" data-mv-dir="-1" aria-label="上移"'+(exIdx===0?' disabled':'')+'>↑</button>'+
+              '<button data-mv-part="'+esc(p.id)+'" data-mv-idx="'+exIdx+'" data-mv-dir="1" aria-label="下移"'+(exIdx===p.exercises.length-1?' disabled':'')+'>↓</button>'+
+              '<button data-ed-part="'+esc(p.id)+'" data-ed-idx="'+exIdx+'">改</button>'+
+              '<button class="danger" data-del-part="'+esc(p.id)+'" data-del-idx="'+exIdx+'">删</button></span>'
           : '<span class="t">'+esc(e.target)+'</span>';
         return '<div class="ex-row"><span><span class="ex-title">'+esc(e.name)+'</span>'+
           (e.note?'<span class="note">'+esc(e.note)+'</span>':'')+
@@ -1131,16 +1246,23 @@
           '</span>'+right+'</div>';
       }).join("");
       var addRow = editingPlan
-        ? '<div class="plan-add-row"><button data-add-part="'+esc(p.id)+'">＋ 给「'+esc(p.name)+'」添加动作</button></div>'
+        ? '<div class="plan-add-row"><button data-add-part="'+esc(p.id)+'">＋ 添加动作</button>'+
+          (PARTS.length > 1 ? '<button class="del-part" data-rm-part="'+esc(p.id)+'">删除部位</button>' : '')+'</div>'
         : '';
       return '<details class="part-plan"'+(editingPlan || idx===0 ? " open" : "")+'><summary>'+
-        '<span class="plan-sum-left"><span class="plan-sum-ico">'+partIcon(p.id)+'</span>'+
+        '<span class="plan-sum-left"><span class="plan-sum-ico">'+partIcon(p.id, p.char)+'</span>'+
         '<span><span class="plan-sum-name">'+esc(p.name)+'</span><span class="plan-sum-sub">'+esc(p.sub)+'</span></span></span>'+
         '<span class="sum-right"><span class="meta">'+p.exercises.length+' 动作 · '+totalSets(p)+' 组</span><span class="chev">'+ICO_CHEV+'</span></span></summary>'+
         rows + addRow + '</details>';
     }).join("");
 
     if(editingPlan){
+      var mvs = $("planList").querySelectorAll("[data-mv-part]");
+      for(var m=0;m<mvs.length;m++){
+        mvs[m].addEventListener("click", function(){
+          moveExercise(this.getAttribute("data-mv-part"), +this.getAttribute("data-mv-idx"), +this.getAttribute("data-mv-dir"));
+        });
+      }
       var eds = $("planList").querySelectorAll("[data-ed-part]");
       for(var i=0;i<eds.length;i++){
         eds[i].addEventListener("click", function(){
@@ -1166,9 +1288,16 @@
           openExerciseEditor(this.getAttribute("data-add-part"), null);
         });
       }
+      var rms = $("planList").querySelectorAll("[data-rm-part]");
+      for(var r=0;r<rms.length;r++){
+        rms[r].addEventListener("click", function(){
+          confirmDeletePart(this.getAttribute("data-rm-part"));
+        });
+      }
     }
   }
 
+  $("addPartBtn").addEventListener("click", openNewPartSheet);
   $("toggleEditPlanBtn").addEventListener("click", function(){
     editingPlan = !editingPlan;
     renderPlan();
@@ -1191,7 +1320,108 @@
     });
   });
 
-  /* ---------- 记录页（概览 + 弹窗式补录/备份） ---------- */
+  /* ---------- 记录页（概览 + 动作趋势图 + 弹窗式补录/备份） ---------- */
+  function collectExerciseSeries(){
+    var byEx = {};
+    var sorted = records.slice().sort(function(a,b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+    sorted.forEach(function(r){
+      if(!Array.isArray(r.logs) || !r.logs.length) return;
+      var sess = {};
+      r.logs.forEach(function(l){
+        if(!l || !l.exercise || l.weight == null || l.weight <= 0) return;
+        var nm = l.exercise;
+        if(!sess[nm]) sess[nm] = { date: r.date, maxW: 0, vol: 0 };
+        if(l.weight > sess[nm].maxW) sess[nm].maxW = l.weight;
+        if(l.reps != null && l.reps > 0) sess[nm].vol += l.weight * l.reps;
+      });
+      Object.keys(sess).forEach(function(nm){
+        if(!byEx[nm]) byEx[nm] = [];
+        byEx[nm].push({ date: sess[nm].date, maxW: sess[nm].maxW, vol: Math.round(sess[nm].vol) });
+      });
+    });
+    return byEx;
+  }
+
+  function renderTrendChartSVG(points){
+    var W = 320, H = 118, padL = 36, padR = 14, padT = 14, padB = 24;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var weights = points.map(function(p){ return p.maxW; });
+    var minW = Math.min.apply(null, weights), maxW = Math.max.apply(null, weights);
+    if(minW === maxW){ minW = Math.max(0, minW - 5); maxW = maxW + 5; }
+    var span = Math.max(1, maxW - minW);
+
+    function px(i){
+      return points.length === 1 ? padL + plotW / 2 : padL + (i / (points.length - 1)) * plotW;
+    }
+    function py(w){
+      return padT + (1 - (w - minW) / span) * plotH;
+    }
+    function shortDate(d){ var s = d.split("-"); return (+s[1]) + "/" + (+s[2]); }
+
+    var grid = [0, 0.5, 1].map(function(t){
+      var y = (padT + t * plotH).toFixed(1);
+      var val = Math.round((maxW - t * span) * 10) / 10;
+      return '<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="var(--line)" stroke-dasharray="3 3" stroke-width="1"/>'+
+             '<text x="'+(padL-6)+'" y="'+(+y+3.5)+'" text-anchor="end" font-size="10" fill="var(--muted)" font-weight="600">'+val+'</text>';
+    }).join("");
+
+    var coords = points.map(function(p, i){ return { x: px(i), y: py(p.maxW), p: p }; });
+    var polyPts = coords.map(function(c){ return c.x.toFixed(1)+","+c.y.toFixed(1); }).join(" ");
+    var areaPts = padL.toFixed(1)+","+(padT+plotH).toFixed(1)+" "+polyPts+" "+coords[coords.length-1].x.toFixed(1)+","+(padT+plotH).toFixed(1);
+
+    var lineSvg = points.length > 1
+      ? '<polygon points="'+areaPts+'" fill="var(--accent)" opacity="0.12"/>'+
+        '<polyline points="'+polyPts+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
+      : '';
+
+    var dotsSvg = coords.map(function(c, i){
+      var isLast = i === coords.length - 1;
+      return '<circle cx="'+c.x.toFixed(1)+'" cy="'+c.y.toFixed(1)+'" r="'+(isLast?4.5:3.2)+'" fill="'+(isLast?'var(--accent)':'var(--surface)')+'" stroke="var(--accent)" stroke-width="2"/>';
+    }).join("");
+
+    var xLabels = points.length === 1
+      ? '<text x="'+coords[0].x.toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="var(--muted)" font-weight="600">'+shortDate(points[0].date)+' · '+points[0].maxW+'kg</text>'
+      : '<text x="'+padL+'" y="'+(H-6)+'" text-anchor="start" font-size="10" fill="var(--muted)" font-weight="600">'+shortDate(points[0].date)+'</text>'+
+        '<text x="'+(W-padR)+'" y="'+(H-6)+'" text-anchor="end" font-size="10" fill="var(--muted)" font-weight="600">'+shortDate(points[points.length-1].date)+'（最新 '+points[points.length-1].maxW+'kg）</text>';
+
+    return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="动作最大重量趋势图">'+grid+lineSvg+dotsSvg+xLabels+'</svg>';
+  }
+
+  function renderTrendCard(){
+    var wrap = $("trendWrap");
+    var byEx = collectExerciseSeries();
+    var names = Object.keys(byEx).sort(function(a,b){ return byEx[b].length - byEx[a].length; });
+    if(!names.length){
+      wrap.innerHTML = "";
+      return;
+    }
+    if(!selectedTrendEx || !byEx[selectedTrendEx]) selectedTrendEx = names[0];
+    var pts = byEx[selectedTrendEx].slice(-12);
+    var prW = Math.max.apply(null, pts.map(function(p){ return p.maxW; }));
+    var maxVol = Math.max.apply(null, pts.map(function(p){ return p.vol; }));
+    var opts = names.map(function(n){
+      return '<option value="'+esc(n)+'"'+(n===selectedTrendEx?' selected':'')+'>'+esc(n)+' ('+byEx[n].length+'次)</option>';
+    }).join("");
+
+    wrap.innerHTML =
+      '<div class="trend-card">'+
+        '<div class="trend-head"><span class="trend-title">动作重量趋势</span>'+
+        '<select class="trend-select" id="trendSelect" aria-label="选择动作查看趋势">'+opts+'</select></div>'+
+        '<div class="trend-kpis">'+
+          '<div class="trend-kpi"><div class="v pr">'+prW+' kg</div><div class="k">历史 PR 重量</div></div>'+
+          '<div class="trend-kpi"><div class="v">'+(maxVol?fmtNum(maxVol)+' kg':'—')+'</div><div class="k">单次最高容量</div></div>'+
+          '<div class="trend-kpi"><div class="v">'+byEx[selectedTrendEx].length+' 次</div><div class="k">累计记录</div></div>'+
+        '</div>'+
+        '<div class="trend-chart-wrap">'+renderTrendChartSVG(pts)+'</div>'+
+        (pts.length===1?'<div class="trend-note">再完成一次含重量的「'+esc(selectedTrendEx)+'」即可连成趋势线</div>':'')+
+      '</div>';
+
+    $("trendSelect").addEventListener("change", function(){
+      selectedTrendEx = this.value;
+      renderTrendCard();
+    });
+  }
+
   function renderRecordSummary(){
     var totalSec = records.reduce(function(s,r){ return s + (r.durationSec||0); }, 0);
     var totalVol = records.reduce(function(s,r){ return s + calcVolume(r.logs); }, 0);
@@ -1265,6 +1495,7 @@
 
   function renderRecords(){
     renderRecordSummary();
+    renderTrendCard();
     renderRecordFilters();
     var list = records.filter(function(r){ return recordFilter === "all" || r.partId === recordFilter; })
                       .sort(function(a,b){ return b.date<a.date?-1:(b.date>a.date?1:0); });
@@ -1273,8 +1504,10 @@
     } else {
       $("recordList").innerHTML = list.map(function(r){
         var vol = calcVolume(r.logs);
+        var pObj = partById(r.partId);
+        var pChar = pObj ? pObj.char : (r.partName ? r.partName.slice(0,1) : "");
         return '<details class="rec-card"><summary>'+
-          '<span class="rec-left"><span class="rec-ico">'+partIcon(r.partId)+'</span>'+
+          '<span class="rec-left"><span class="rec-ico">'+partIcon(r.partId, pChar)+'</span>'+
           '<span><span class="rec-title">'+fmtDate(r.date)+' · '+esc(r.partName)+'</span>'+
           '<span class="rec-sub" style="display:block">完成 '+r.doneSets+'/'+r.totalSets+' 组'+(vol?' · '+fmtNum(vol)+' kg':'')+(r.note?' · '+esc(r.note):'')+'</span></span></span>'+
           '<span class="sum-right"><span class="rec-dur">'+fmtDurShort(r.durationSec)+'</span><span class="chev">'+ICO_CHEV+'</span></span></summary>'+

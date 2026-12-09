@@ -4,14 +4,25 @@
   "description": "轻量、移动端优先的个人健身分化训练计时与记录工具",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0e1512",
-  "theme_color": "#0e1512",
+  "background_color": "#111614",
+  "theme_color": "#111614",
   "icons": [
+    {
+      "src": "./assets/app-icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
     {
       "src": "./icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/svg+xml"
     }
   ]
 }
