@@ -1,0 +1,17 @@
+{
+  "name": "健身空间",
+  "short_name": "健身空间",
+  "description": "轻量、移动端优先的个人健身分化训练计时与记录工具",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0e1512",
+  "theme_color": "#0e1512",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

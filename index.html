@@ -1,0 +1,1205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0e1512">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="健身空间">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>健身空间网页版</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#edf1ec; --surface:#ffffff; --surface2:#f4f7f2; --ink:#132019; --muted:#5d6f63;
+    --line:#d9e2d8; --accent:#0e7a4a; --accent-ink:#ffffff; --lime:#c8f169; --dark:#0e1512;
+    --danger:#c0392b; --warn-bg:#fff4d6; --warn-ink:#7a5a00; --info-bg:#e5f3eb; --info-ink:#0e5a36;
+    --shadow:0 10px 30px rgba(19,32,25,.08);
+    --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b100d; --surface:#161e18; --surface2:#1c261f; --ink:#eef5ee; --muted:#9db3a4;
+      --line:#2a382e; --accent:#c8f169; --accent-ink:#132019; --dark:#050807;
+      --danger:#ff8a7a; --warn-bg:#33290f; --warn-ink:#ffd97a; --info-bg:#142a1e; --info-ink:#b9e8c8;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select{font:inherit; color:inherit}
+  button{cursor:pointer; min-height:44px}
+  .wrap{max-width:880px; margin:0 auto; padding:18px 16px 110px}
+  /* header */
+  .date-line{color:var(--muted); font-size:14px; margin:2px 0 4px}
+  h1{font-size:30px; line-height:1.2; margin:0 0 14px; letter-spacing:.01em}
+  .week-strip{
+    display:flex; gap:10px; flex-wrap:wrap; background:var(--dark); color:#eef5ee;
+    border-radius:var(--radius); padding:14px 16px; margin-bottom:16px;
+  }
+  .week-strip .stat{flex:1 1 90px}
+  .week-strip .num{font-size:24px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--lime)}
+  .week-strip .lab{font-size:12px; color:#a9bda9; margin-top:2px}
+  /* resume banner */
+  .resume-banner{
+    display:none; background:var(--surface); border:2px solid var(--accent);
+    border-radius:var(--radius); padding:14px 16px; margin-bottom:16px;
+    box-shadow:var(--shadow);
+  }
+  .resume-banner.show{display:block}
+  .resume-title{font-weight:800; font-size:16px}
+  .resume-sub{color:var(--muted); font-size:13px; margin-top:4px}
+  .resume-actions{display:flex; gap:10px; margin-top:12px}
+  .resume-actions .btn{flex:1; min-height:44px; padding:10px 12px}
+  /* tabs */
+  .tabs{
+    position:sticky; top:0; z-index:20; display:flex; gap:6px; padding:10px 0;
+    background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(10px);
+  }
+  .tabs button{
+    flex:1; border:1px solid var(--line); background:var(--surface); border-radius:999px;
+    font-size:16px; font-weight:700; padding:10px 0; min-height:48px;
+  }
+  .tabs button[aria-selected="true"]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  section.view{display:none}
+  section.view.active{display:block}
+  /* part cards */
+  .parts{display:grid; grid-template-columns:1fr; gap:12px}
+  @media(min-width:640px){.parts{grid-template-columns:1fr 1fr} .parts .wide{grid-column:span 2}}
+  .part-card{
+    text-align:left; width:100%; border:1px solid var(--line); background:var(--surface);
+    border-radius:var(--radius); padding:16px; display:flex; gap:14px; align-items:center;
+    box-shadow:var(--shadow);
+  }
+  .part-card:active{transform:scale(.99)}
+  .part-char{
+    flex:0 0 58px; width:58px; height:58px; border-radius:16px; display:grid; place-items:center;
+    background:var(--dark); color:var(--lime); font-size:28px; font-weight:800;
+  }
+  .part-main{flex:1; min-width:0}
+  .part-name{font-size:20px; font-weight:800}
+  .part-sub{color:var(--muted); font-size:13px; margin-top:2px}
+  .part-meta{color:var(--muted); font-size:13px; margin-top:6px; font-variant-numeric:tabular-nums}
+  .start-pill{
+    flex:0 0 auto; background:var(--accent); color:var(--accent-ink); font-weight:800;
+    border-radius:999px; padding:10px 16px; font-size:15px;
+  }
+  .tip{
+    margin-top:16px; background:var(--surface2); border:1px solid var(--line);
+    border-radius:var(--radius); padding:14px 16px; font-size:14px; line-height:1.65; color:var(--muted);
+  }
+  .tip strong{color:var(--ink)}
+  /* plan */
+  details.part-plan{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    margin-bottom:12px; overflow:hidden;
+  }
+  details.part-plan summary{
+    list-style:none; cursor:pointer; padding:16px; font-size:18px; font-weight:800;
+    display:flex; justify-content:space-between; align-items:center; min-height:56px; gap:10px;
+  }
+  details.part-plan summary::-webkit-details-marker{display:none}
+  details.part-plan summary .meta{font-size:13px; color:var(--muted); font-weight:600; text-align:right}
+  .ex-row{
+    display:flex; justify-content:space-between; gap:14px; padding:12px 16px;
+    border-top:1px solid var(--line); font-size:15px; line-height:1.5;
+  }
+  .ex-row .t{color:var(--muted); text-align:right; flex:0 0 auto; font-variant-numeric:tabular-nums}
+  .ex-row .note{display:block; color:var(--muted); font-size:13px}
+  /* records */
+  details.rec-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    margin-bottom:10px; overflow:hidden;
+  }
+  details.rec-card summary{
+    list-style:none; cursor:pointer; padding:14px 16px;
+    display:flex; justify-content:space-between; gap:12px; align-items:center;
+  }
+  details.rec-card summary::-webkit-details-marker{display:none}
+  .rec-title{font-weight:800; font-size:16px}
+  .rec-sub{color:var(--muted); font-size:13px; margin-top:3px; line-height:1.5}
+  .rec-dur{font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .rec-body{
+    border-top:1px solid var(--line); padding:12px 16px; background:var(--surface2);
+    font-size:13px; color:var(--muted);
+  }
+  .rec-log-row{
+    display:flex; justify-content:space-between; gap:10px; padding:5px 0;
+    border-bottom:1px dashed var(--line); font-variant-numeric:tabular-nums;
+  }
+  .rec-log-row:last-of-type{border-bottom:0}
+  .rec-log-row .ex-nm{color:var(--ink); font-weight:600}
+  .rec-actions{display:flex; justify-content:flex-end; margin-top:10px}
+  .rec-del{
+    border:1px solid var(--line); background:var(--surface); color:var(--danger);
+    border-radius:10px; padding:6px 12px; font-size:13px; font-weight:700; min-height:36px;
+  }
+  .panel{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px; margin:16px 0;
+  }
+  .panel h2{font-size:17px; margin:0 0 12px}
+  .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .form-grid label{font-size:13px; color:var(--muted); display:block}
+  .form-grid input,.form-grid select{
+    width:100%; margin-top:5px; padding:11px 12px; border:1px solid var(--line);
+    border-radius:12px; background:var(--surface2); font-size:16px; min-height:48px;
+  }
+  .btn{
+    border:1px solid var(--line); background:var(--surface); border-radius:14px;
+    padding:12px 16px; font-weight:700; font-size:15px; min-height:50px;
+  }
+  .btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  .btn.danger{color:var(--danger)}
+  .btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px}
+  .btn-row .btn{flex:1 1 140px}
+  .notice{
+    background:var(--info-bg); color:var(--info-ink); border-radius:12px;
+    padding:10px 12px; font-size:13px; line-height:1.6; margin-bottom:12px;
+  }
+  .notice.warn{background:var(--warn-bg); color:var(--warn-ink)}
+  .empty{color:var(--muted); text-align:center; padding:28px 0; font-size:15px}
+  /* workout */
+  #workout{display:none}
+  #workout.active{display:block}
+  .wo-top{
+    background:var(--dark); color:#eef5ee; border-radius:22px; padding:18px; margin-bottom:14px;
+  }
+  .wo-part{font-size:15px; color:#a9bda9; font-weight:700}
+  .wo-timer{
+    font-size:56px; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums;
+    letter-spacing:.02em; margin:4px 0;
+  }
+  .wo-progress-lab{font-size:14px; color:#cfe0cf; font-variant-numeric:tabular-nums}
+  .bar{height:10px; background:rgba(255,255,255,.16); border-radius:999px; margin-top:10px; overflow:hidden}
+  .bar>i{display:block; height:100%; background:var(--lime); border-radius:999px; transition:width .3s}
+  .wo-top-btns{display:flex; gap:10px; margin-top:14px}
+  .wo-top-btns button{
+    flex:1; border-radius:12px; border:1px solid rgba(255,255,255,.3);
+    background:transparent; color:#eef5ee; font-weight:700; min-height:48px; font-size:15px;
+  }
+  .current{
+    background:var(--surface); border:1px solid var(--line); border-radius:22px;
+    padding:18px; box-shadow:var(--shadow); margin-bottom:14px;
+  }
+  .cur-kicker{color:var(--accent); font-weight:800; font-size:14px}
+  @media (prefers-color-scheme: dark){.cur-kicker{color:var(--lime)}}
+  .cur-name{font-size:30px; font-weight:800; line-height:1.25; margin:6px 0 4px}
+  .cur-target{color:var(--muted); font-size:15px; line-height:1.6}
+  .dots{display:flex; gap:8px; margin:14px 0 4px; flex-wrap:wrap}
+  .dot{
+    width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
+    border:2px solid var(--line); font-weight:800; font-size:14px; color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .dot.done{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+  .dot.now{border-color:var(--accent); color:var(--ink); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent)}
+  .steppers{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; margin-top:14px}
+  .stepper{min-width:0}
+  .stepper label{font-size:13px; color:var(--muted); display:block; margin-bottom:6px; font-weight:700}
+  .stepper .row{display:flex; align-items:stretch; gap:6px; min-width:0}
+  .stepper button{
+    flex:0 0 48px; border:1px solid var(--line); background:var(--surface2);
+    border-radius:12px; font-size:22px; font-weight:800; min-height:54px;
+  }
+  .stepper input{
+    flex:1 1 0; width:0; min-width:0; text-align:center; font-size:22px; font-weight:800;
+    border:1px solid var(--line); border-radius:12px; background:var(--surface2);
+    padding:10px 4px; font-variant-numeric:tabular-nums; min-height:54px;
+  }
+  .rest-presets{display:flex; gap:8px; align-items:center; margin-top:16px; flex-wrap:wrap}
+  .rest-presets span{font-size:13px; color:var(--muted); font-weight:700}
+  .chip{
+    border:1px solid var(--line); background:var(--surface2); border-radius:999px;
+    padding:8px 16px; font-weight:700; min-height:42px; font-size:14px;
+  }
+  .chip[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  .rest-box{
+    display:none; background:var(--dark); color:#eef5ee; border-radius:22px;
+    padding:18px; margin-bottom:14px; text-align:center;
+  }
+  .rest-box.active{display:block}
+  .rest-lab{color:#a9bda9; font-weight:700; font-size:14px}
+  .rest-time{font-size:54px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--lime); line-height:1.15}
+  .rest-next{color:#cfe0cf; font-size:14px; margin-bottom:12px}
+  .rest-btns{display:flex; gap:10px}
+  .rest-btns button{
+    flex:1; border-radius:12px; border:1px solid rgba(255,255,255,.3); background:transparent;
+    color:#eef5ee; font-weight:700; min-height:50px; font-size:15px;
+  }
+  .wo-list{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; margin-bottom:14px}
+  .wo-ex{
+    width:100%; text-align:left; border:0; border-top:1px solid var(--line); background:transparent;
+    padding:13px 16px; display:flex; justify-content:space-between; gap:12px; align-items:center;
+    font-size:15px; min-height:54px;
+  }
+  .wo-ex:first-child{border-top:0}
+  .wo-ex .st{color:var(--muted); font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums}
+  .wo-ex.now{font-weight:800; background:var(--surface2)}
+  .wo-ex.done{color:var(--muted)}
+  .wo-ex.done .nm{text-decoration:line-through}
+  .wo-tools{display:flex; gap:10px; margin-bottom:14px}
+  .wo-tools .btn{flex:1}
+  .complete-bar{
+    position:fixed; left:0; right:0; bottom:0; z-index:30;
+    padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter:blur(10px);
+    display:none;
+  }
+  .complete-bar.active{display:block}
+  .complete-bar button{
+    display:block; width:100%; max-width:848px; margin:0 auto; border:0; border-radius:18px;
+    background:var(--accent); color:var(--accent-ink); font-size:20px; font-weight:800;
+    padding:18px; min-height:64px; box-shadow:var(--shadow);
+  }
+  /* modal + toast */
+  .overlay{
+    position:fixed; inset:0; z-index:50; background:rgba(5,10,7,.55);
+    display:none; align-items:flex-end; justify-content:center; padding:16px;
+    padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  .overlay.active{display:flex}
+  .sheet{
+    background:var(--surface); color:var(--ink); border-radius:22px; padding:20px;
+    width:100%; max-width:520px; max-height:86vh; overflow:auto;
+  }
+  .sheet h2{margin:0 0 8px; font-size:22px}
+  .sheet p{color:var(--muted); line-height:1.65; font-size:15px}
+  .sheet .big{font-size:34px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums}
+  .toast{
+    position:fixed; left:50%; transform:translateX(-50%) translateY(20px); z-index:60;
+    bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:var(--dark); color:#eef5ee; padding:12px 18px; border-radius:999px;
+    font-size:14px; font-weight:700; opacity:0; pointer-events:none; transition:.25s;
+    max-width:92vw; text-align:center;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important; scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="date-line" id="dateLine"></p>
+  <h1 id="pageTitle">今天练哪一块？</h1>
+
+  <div id="homeChrome">
+    <div class="resume-banner" id="resumeBanner">
+      <div class="resume-title" id="resumeTitle">有未完成的训练</div>
+      <div class="resume-sub" id="resumeSub"></div>
+      <div class="resume-actions">
+        <button class="btn primary" id="resumeBtn">继续上次训练</button>
+        <button class="btn danger" id="discardSavedBtn">放弃</button>
+      </div>
+    </div>
+
+    <div class="week-strip" id="weekStrip" aria-label="本周统计"></div>
+    <nav class="tabs" role="tablist" aria-label="健身空间">
+      <button role="tab" data-view="train" aria-selected="true">训练</button>
+      <button role="tab" data-view="plan" aria-selected="false">计划</button>
+      <button role="tab" data-view="records" aria-selected="false">记录</button>
+    </nav>
+  </div>
+
+  <!-- 训练 -->
+  <section class="view active" id="view-train">
+    <div class="parts" id="partCards"></div>
+    <div class="tip">
+      <strong>放到手机主屏幕：</strong>iPhone 用 Safari 打开本页，点底部「分享」→「添加到主屏幕」；
+      安卓用浏览器菜单点「添加到主屏幕」，桌面上就会多一个「健身空间」图标，点开直接练。
+    </div>
+  </section>
+
+  <!-- 计划 -->
+  <section class="view" id="view-plan">
+    <div id="planList"></div>
+  </section>
+
+  <!-- 记录 -->
+  <section class="view" id="view-records">
+    <div class="notice" id="storageNotice">记录会自动保存在当前浏览器的本地存储中，刷新或关闭页面不会丢失；换手机或清理缓存前，可用下方「导出备份」保存文件。</div>
+    <div id="recordList"></div>
+
+    <div class="panel">
+      <h2>补录一次已经练完的训练</h2>
+      <div class="form-grid">
+        <label>日期<input type="date" id="bfDate"></label>
+        <label>部位
+          <select id="bfPart"></select>
+        </label>
+        <label>时长（分钟）<input type="number" id="bfMinutes" inputmode="numeric" min="1" placeholder="例如 60"></label>
+        <label>完成组数<input type="number" id="bfSets" inputmode="numeric" min="0" placeholder="留空＝全部完成"></label>
+      </div>
+      <div class="btn-row"><button class="btn primary" id="bfAdd">加到记录里</button></div>
+    </div>
+
+    <div class="panel">
+      <h2>备份与恢复</h2>
+      <div class="btn-row" style="margin-top:0">
+        <button class="btn" id="exportBtn">导出备份</button>
+        <button class="btn" id="importBtn">导入备份</button>
+        <button class="btn" id="copyBtn">复制记录摘要</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </section>
+
+  <!-- 训练中 -->
+  <section id="workout" aria-label="训练中">
+    <div class="wo-top">
+      <div class="wo-part" id="woPart"></div>
+      <div class="wo-timer" id="woTimer">00:00</div>
+      <div class="wo-progress-lab" id="woProgressLab"></div>
+      <div class="bar"><i id="woBar" style="width:0%"></i></div>
+      <div class="wo-top-btns">
+        <button id="pauseBtn">暂停</button>
+        <button id="finishBtn">结束训练</button>
+      </div>
+    </div>
+
+    <div class="rest-box" id="restBox">
+      <div class="rest-lab">组间休息</div>
+      <div class="rest-time" id="restTime">1:30</div>
+      <div class="rest-next" id="restNext"></div>
+      <div class="rest-btns">
+        <button id="restPlus">+30 秒</button>
+        <button id="restSkip">休息好了，开始下一组</button>
+      </div>
+    </div>
+
+    <div class="current" id="currentCard">
+      <div class="cur-kicker" id="curKicker"></div>
+      <div class="cur-name" id="curName"></div>
+      <div class="cur-target" id="curTarget"></div>
+      <div class="dots" id="curDots"></div>
+      <div class="steppers">
+        <div class="stepper">
+          <label for="weightInput">重量（kg，可不填）</label>
+          <div class="row">
+            <button id="wMinus" aria-label="重量减少 2.5 公斤">−</button>
+            <input id="weightInput" type="number" inputmode="decimal" step="2.5" min="0" placeholder="—">
+            <button id="wPlus" aria-label="重量增加 2.5 公斤">＋</button>
+          </div>
+        </div>
+        <div class="stepper">
+          <label for="repsInput">这一组做了几次</label>
+          <div class="row">
+            <button id="rMinus" aria-label="次数减少 1">−</button>
+            <input id="repsInput" type="number" inputmode="numeric" min="0" placeholder="—">
+            <button id="rPlus" aria-label="次数增加 1">＋</button>
+          </div>
+        </div>
+      </div>
+      <div class="rest-presets" id="restPresets">
+        <span>组间休息</span>
+        <button class="chip" data-rest="60" aria-pressed="false">60 秒</button>
+        <button class="chip" data-rest="90" aria-pressed="true">90 秒</button>
+        <button class="chip" data-rest="120" aria-pressed="false">120 秒</button>
+        <button class="chip" data-rest="0" aria-pressed="false">不休息</button>
+      </div>
+    </div>
+
+    <div class="wo-tools">
+      <button class="btn" id="undoBtn">撤销上一组</button>
+      <button class="btn" id="skipBtn">跳过这个动作</button>
+    </div>
+
+    <div class="wo-list" id="woList"></div>
+    <p class="tip" style="margin-top:0">点上面的任意动作可以跳过去练；练完一组点底部大按钮，会自动进入下一组并开始休息倒计时。</p>
+  </section>
+</main>
+
+<div class="complete-bar" id="completeBar">
+  <button id="completeBtn">完成这一组 ✓</button>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet" role="dialog" aria-modal="true" id="sheet"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var KEY_RECORDS = "fitness_space_records_v1";
+  var KEY_WEIGHTS = "fitness_space_weights_v1";
+  var KEY_ACTIVE  = "fitness_space_active_v1";
+
+  /* ---------- 计划数据 ---------- */
+  var PARTS = [
+    { id:"chest", char:"胸", name:"胸日", sub:"胸 · 三角肌中束 · 三头", exercises:[
+      {name:"龙门架夹胸", sets:4, target:"4 组 × 12 次", reps:12},
+      {name:"杠铃卧推", sets:4, target:"4 组：15 热身，12-10-8", note:"注重行程", reps:12},
+      {name:"哑铃上斜卧推", sets:4, target:"4 组 × 12 次", reps:12},
+      {name:"哑铃臂屈伸", sets:4, target:"4 组 × 15 次", reps:15},
+      {name:"Y 字侧平举", sets:3, target:"3 组 × 12 次 + 10 次力竭", reps:12}
+    ]},
+    { id:"back", char:"背", name:"背日", sub:"背 · 三角肌后束 · 二头", exercises:[
+      {name:"单手钢线下拉", sets:4, target:"4 组 × 12 次，10 次力竭 + 5 次", reps:12},
+      {name:"单手器械划船", sets:4, target:"4 组 × 12 次，10 次力竭 + 5 次", reps:12},
+      {name:"对握下拉", sets:4, target:"4 组 × 12-8 次", reps:12},
+      {name:"坐姿划船开肘", sets:4, target:"4 组 × 12-15 次", reps:12},
+      {name:"钢线弯举", sets:3, target:"3 组 × 12 次 + 10 次力竭", reps:12}
+    ]},
+    { id:"shoulder", char:"肩", name:"肩日", sub:"肩 · 三角肌", exercises:[
+      {name:"俯身哑铃肩伸", sets:4, target:"4 组力竭", note:"对握", reps:null},
+      {name:"坐姿反向飞鸟", sets:4, target:"4 组 × 12 个", reps:12},
+      {name:"哑铃推肩", sets:4, target:"4 组 × 12 个", reps:12},
+      {name:"哑铃侧平举", sets:4, target:"4 组 × 12 个", reps:12},
+      {name:"哑铃前平举", sets:4, target:"4 组 × 20 个", reps:20}
+    ]},
+    { id:"abs", char:"腹", name:"练腹", sub:"一周三练 · 周一 / 周二 / 周四", exercises:[
+      {name:"山羊挺身", sets:4, target:"4 组 × 30 个", reps:30},
+      {name:"山羊挺身旋转", sets:4, target:"4 组 × 20 个", reps:20},
+      {name:"悬垂举腿", sets:4, target:"4 组 × 12 个", note:"两组向前，两组左右", reps:12},
+      {name:"仰卧", sets:4, target:"4 组 × 20 个", reps:20},
+      {name:"跑步机有氧", sets:4, target:"4 组：2 分跑 + 3 分走", reps:null}
+    ]},
+    { id:"arms", char:"臂", name:"手臂", sub:"三头 · 二头", exercises:[
+      {name:"三头绳索臂屈伸", sets:4, warmup:1, target:"1 组热身 + 3 组正式组 × 12 个", note:"注意内收抬高，沉肩", reps:12},
+      {name:"直臂下压", sets:4, warmup:1, target:"1 组热身 + 3 组正式组 × 15 个", reps:15},
+      {name:"坐姿绳索弯举", sets:4, warmup:1, target:"1 组热身 + 3 组正式组 × 15 个", note:"半握", reps:15},
+      {name:"仰卧哑铃弯举", sets:4, warmup:1, target:"1 组热身 + 3 组正式组 × 15 个", reps:15},
+      {name:"双手颈后臂屈伸", sets:4, warmup:1, target:"1 组热身 + 3 组 × 12-15 个", note:"往里收，往上走", reps:12},
+      {name:"坐姿绳索对握", sets:4, warmup:1, target:"1 组热身 + 3 组力竭", reps:null}
+    ]}
+  ];
+
+  /* ---------- 本地存储封装 ---------- */
+  var storageAvailable = (function(){
+    try{
+      var k = "__fs_test__";
+      localStorage.setItem(k, "1");
+      localStorage.removeItem(k);
+      return true;
+    }catch(e){ return false; }
+  })();
+
+  function loadJSON(key, fallback){
+    if(!storageAvailable) return fallback;
+    try{
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    }catch(e){ return fallback; }
+  }
+  function saveJSON(key, val){
+    if(!storageAvailable) return;
+    try{
+      if(val === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(val));
+    }catch(e){}
+  }
+
+  var records = loadJSON(KEY_RECORDS, []);
+  if(!Array.isArray(records)) records = [];
+  var savedWeights = loadJSON(KEY_WEIGHTS, {});
+  if(!savedWeights || typeof savedWeights !== "object") savedWeights = {};
+
+  var active = null;      // 正在进行的训练
+  var audioCtx = null;
+  var wakeLock = null;
+  var toastTimer = null;
+
+  function $(id){ return document.getElementById(id); }
+  function partById(id){ for(var i=0;i<PARTS.length;i++) if(PARTS[i].id===id) return PARTS[i]; return null; }
+  function totalSets(part){ return part.exercises.reduce(function(s,e){return s+e.sets;},0); }
+  function weightKey(partId, exName){ return partId + "::" + exName; }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+  function persistRecords(){ saveJSON(KEY_RECORDS, records); }
+  function persistWeights(){ saveJSON(KEY_WEIGHTS, savedWeights); }
+  function persistActive(){
+    if(!active){ saveJSON(KEY_ACTIVE, null); return; }
+    saveJSON(KEY_ACTIVE, {
+      partId: active.part.id,
+      startedAt: active.startedAt,
+      accumulatedMs: active.accumulatedMs,
+      paused: active.paused,
+      exIdx: active.exIdx,
+      setIdx: active.setIdx,
+      logs: active.logs,
+      restSec: active.restSec,
+      restEndsAt: active.restEndsAt,
+      lastWeight: active.lastWeight
+    });
+  }
+
+  function fmtClock(sec){
+    sec = Math.max(0, Math.floor(sec));
+    var h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+    function p(n){ return (n<10?"0":"")+n; }
+    return h>0 ? h+":"+p(m)+":"+p(s) : p(m)+":"+p(s);
+  }
+  function fmtDur(sec){
+    var m = Math.round(sec/60);
+    if(m < 60) return m + " 分钟";
+    var h = Math.floor(m/60), r = m%60;
+    return r ? h+" 小时 "+r+" 分" : h+" 小时";
+  }
+  function dateKey(d){
+    function p(n){ return (n<10?"0":"")+n; }
+    return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+  }
+  var WEEK = ["周日","周一","周二","周三","周四","周五","周六"];
+  function fmtDate(key){
+    var p = key.split("-"), d = new Date(+p[0], +p[1]-1, +p[2]);
+    return (+p[1])+"月"+(+p[2])+"日 "+WEEK[d.getDay()];
+  }
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+  }
+
+  /* ---------- 恢复未完成训练提示 ---------- */
+  function checkPendingWorkout(){
+    var saved = loadJSON(KEY_ACTIVE, null);
+    var banner = $("resumeBanner");
+    if(!saved || !partById(saved.partId)){
+      banner.classList.remove("show");
+      return;
+    }
+    var part = partById(saved.partId);
+    var done = Array.isArray(saved.logs) ? saved.logs.length : 0;
+    var elapsed = (saved.accumulatedMs || 0) + (saved.paused ? 0 : Math.max(0, Date.now() - (saved.startedAt || Date.now())));
+    $("resumeTitle").textContent = "上次的「" + part.name + "」还没结束";
+    $("resumeSub").textContent = "已完成 " + done + "/" + totalSets(part) + " 组 · 已计时 " + fmtDur(elapsed/1000);
+    banner.classList.add("show");
+  }
+
+  function resumeSavedWorkout(){
+    var saved = loadJSON(KEY_ACTIVE, null);
+    if(!saved) return;
+    var part = partById(saved.partId);
+    if(!part){ saveJSON(KEY_ACTIVE, null); checkPendingWorkout(); return; }
+    active = {
+      part: part,
+      startedAt: saved.startedAt || Date.now(),
+      accumulatedMs: saved.accumulatedMs || 0,
+      paused: !!saved.paused,
+      exIdx: Math.min(part.exercises.length - 1, Math.max(0, saved.exIdx || 0)),
+      setIdx: Math.max(0, saved.setIdx || 0),
+      logs: Array.isArray(saved.logs) ? saved.logs : [],
+      restSec: typeof saved.restSec === "number" ? saved.restSec : 90,
+      restEndsAt: saved.restEndsAt && saved.restEndsAt > Date.now() ? saved.restEndsAt : 0,
+      restDone: false,
+      lastWeight: saved.lastWeight && typeof saved.lastWeight === "object" ? saved.lastWeight : {}
+    };
+    enterWorkoutUI();
+    toast("已恢复上次训练进度");
+  }
+
+  $("resumeBtn").addEventListener("click", resumeSavedWorkout);
+  $("discardSavedBtn").addEventListener("click", function(){
+    saveJSON(KEY_ACTIVE, null);
+    checkPendingWorkout();
+    toast("已放弃未完成的训练");
+  });
+
+  /* ---------- 首页 / 本周统计 ---------- */
+  function weekRange(){
+    var now = new Date(); now.setHours(0,0,0,0);
+    var dow = (now.getDay()+6)%7;               // 周一为一周开始
+    var mon = new Date(now); mon.setDate(now.getDate()-dow);
+    var sun = new Date(mon); sun.setDate(mon.getDate()+6);
+    return { from: dateKey(mon), to: dateKey(sun) };
+  }
+  function renderWeek(){
+    var r = weekRange();
+    var wk = records.filter(function(x){ return x.date>=r.from && x.date<=r.to; });
+    var secs = wk.reduce(function(s,x){return s+x.durationSec;},0);
+    var sets = wk.reduce(function(s,x){return s+x.doneSets;},0);
+    $("weekStrip").innerHTML =
+      '<div class="stat"><div class="num">'+wk.length+'</div><div class="lab">本周训练（次）</div></div>'+
+      '<div class="stat"><div class="num">'+(secs?fmtDur(secs):"0 分钟")+'</div><div class="lab">本周总时长</div></div>'+
+      '<div class="stat"><div class="num">'+sets+'</div><div class="lab">本周完成（组）</div></div>';
+  }
+  function lastDone(partId){
+    var list = records.filter(function(x){return x.partId===partId;})
+                      .sort(function(a,b){return b.date<a.date?-1:(b.date>a.date?1:0);});
+    return list.length ? "上次："+fmtDate(list[0].date) : "还没练过";
+  }
+  function renderParts(){
+    $("partCards").innerHTML = PARTS.map(function(p,i){
+      return '<button class="part-card'+(i===4?' wide':'')+'" data-start="'+p.id+'" aria-label="开始'+p.name+'">'+
+        '<span class="part-char">'+p.char+'</span>'+
+        '<span class="part-main"><span class="part-name">'+p.name+'</span>'+
+        '<span class="part-sub" style="display:block">'+esc(p.sub)+'</span>'+
+        '<span class="part-meta" style="display:block">'+p.exercises.length+' 个动作 · 共 '+totalSets(p)+' 组 · '+lastDone(p.id)+'</span></span>'+
+        '<span class="start-pill">开始</span></button>';
+    }).join("");
+    var btns = $("partCards").querySelectorAll("[data-start]");
+    for(var i=0;i<btns.length;i++){
+      btns[i].addEventListener("click", function(){ startWorkout(this.getAttribute("data-start")); });
+    }
+  }
+
+  /* ---------- 计划页 ---------- */
+  function renderPlan(){
+    $("planList").innerHTML = PARTS.map(function(p,idx){
+      var rows = p.exercises.map(function(e){
+        var lastW = savedWeights[weightKey(p.id, e.name)];
+        var wHint = lastW != null ? "上次 " + lastW + " kg" : "";
+        return '<div class="ex-row"><span>'+esc(e.name)+
+          (e.note?'<span class="note">'+esc(e.note)+'</span>':'')+
+          (wHint?'<span class="note">'+esc(wHint)+'</span>':'')+
+          '</span><span class="t">'+esc(e.target)+'</span></div>';
+      }).join("");
+      return '<details class="part-plan"'+(idx===0?" open":"")+'><summary><span>'+p.name+
+        ' <span style="color:var(--muted);font-size:13px;font-weight:600">'+esc(p.sub)+'</span></span>'+
+        '<span class="meta">'+p.exercises.length+' 个动作 · '+totalSets(p)+' 组</span></summary>'+rows+'</details>';
+    }).join("");
+  }
+
+  /* ---------- 记录页 ---------- */
+  function formatLogsHTML(logs){
+    if(!Array.isArray(logs) || !logs.length){
+      return '<div>无单组明细记录</div>';
+    }
+    var grouped = [];
+    var map = {};
+    logs.forEach(function(l){
+      var nm = l.exercise || "动作";
+      if(!map[nm]){ map[nm] = []; grouped.push({name:nm, sets:map[nm]}); }
+      var parts = [];
+      if(l.weight != null) parts.push(l.weight + "kg");
+      if(l.reps != null) parts.push(l.reps + "次");
+      map[nm].push(parts.length ? parts.join("×") : "✓");
+    });
+    return grouped.map(function(g){
+      return '<div class="rec-log-row"><span class="ex-nm">'+esc(g.name)+'</span><span>'+esc(g.sets.join(" / "))+'</span></div>';
+    }).join("");
+  }
+
+  function confirmDeleteRecord(id){
+    var target = null;
+    for(var i=0;i<records.length;i++) if(records[i].id===id){ target = records[i]; break; }
+    if(!target) return;
+    showSheet(
+      '<h2>删除这条记录？</h2>'+
+      '<p>'+fmtDate(target.date)+' · '+esc(target.partName)+'（'+fmtDur(target.durationSec)+'，完成 '+target.doneSets+'/'+target.totalSets+' 组）</p>'+
+      '<div class="btn-row"><button class="btn danger" id="confirmDelBtn">确认删除</button>'+
+      '<button class="btn" id="cancelDelBtn">取消</button></div>'
+    );
+    $("confirmDelBtn").addEventListener("click", function(){
+      records = records.filter(function(r){ return r.id !== id; });
+      persistRecords();
+      hideSheet();
+      renderRecords();
+      toast("已删除记录");
+    });
+    $("cancelDelBtn").addEventListener("click", hideSheet);
+  }
+
+  function renderRecords(){
+    var list = records.slice().sort(function(a,b){ return b.date<a.date?-1:(b.date>a.date?1:0); });
+    if(!list.length){
+      $("recordList").innerHTML = '<div class="empty">还没有记录，练完一次就会自动保存在这里。</div>';
+    } else {
+      $("recordList").innerHTML = list.map(function(r){
+        return '<details class="rec-card"><summary><div><div class="rec-title">'+fmtDate(r.date)+' · '+esc(r.partName)+'</div>'+
+          '<div class="rec-sub">完成 '+r.doneSets+'/'+r.totalSets+' 组'+(r.note?' · '+esc(r.note):'')+'</div></div>'+
+          '<div class="rec-dur">'+fmtDur(r.durationSec)+'</div></summary>'+
+          '<div class="rec-body">'+formatLogsHTML(r.logs)+
+          '<div class="rec-actions"><button class="rec-del" data-del="'+esc(r.id)+'">删除记录</button></div></div></details>';
+      }).join("");
+      var dels = $("recordList").querySelectorAll("[data-del]");
+      for(var i=0;i<dels.length;i++){
+        dels[i].addEventListener("click", function(e){
+          e.stopPropagation();
+          confirmDeleteRecord(this.getAttribute("data-del"));
+        });
+      }
+    }
+    renderWeek(); renderParts(); renderPlan();
+  }
+
+  /* ---------- 训练流程 ---------- */
+  function elapsedSec(){
+    if(!active) return 0;
+    var ms = active.accumulatedMs + (active.paused ? 0 : Date.now()-active.startedAt);
+    return ms/1000;
+  }
+  function doneFor(exIdx){
+    return active.logs.filter(function(l){return l.exIdx===exIdx;}).length;
+  }
+  function setLabel(ex, setIdx){
+    if(ex.warmup && setIdx < ex.warmup) return "热身组";
+    var formal = setIdx - (ex.warmup||0) + 1;
+    var formalTotal = ex.sets - (ex.warmup||0);
+    return ex.warmup ? "正式组第 "+formal+"/"+formalTotal+" 组" : "第 "+formal+"/"+formalTotal+" 组";
+  }
+  function requestWakeLock(){
+    try{
+      if("wakeLock" in navigator){
+        navigator.wakeLock.request("screen").then(function(wl){ wakeLock = wl; }).catch(function(){});
+      }
+    }catch(e){}
+  }
+  function releaseWakeLock(){
+    try{ if(wakeLock){ wakeLock.release(); wakeLock = null; } }catch(e){}
+  }
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState==="visible" && active && !active.paused) requestWakeLock();
+  });
+
+  function enterWorkoutUI(){
+    var part = active.part;
+    $("homeChrome").style.display = "none";
+    ["view-train","view-plan","view-records"].forEach(function(id){ $(id).classList.remove("active"); });
+    $("workout").classList.add("active");
+    $("completeBar").classList.add("active");
+    $("pageTitle").textContent = part.name + " · 练起来";
+    $("woPart").textContent = part.name + "（" + part.sub + "）";
+    setRestPreset(active.restSec, true);
+    if(active.restEndsAt && active.restEndsAt > Date.now()){
+      var ex = currentEx();
+      $("restNext").textContent = "下一组：" + ex.name + " · " + setLabel(ex, active.setIdx);
+      $("restBox").classList.add("active");
+    } else {
+      $("restBox").classList.remove("active");
+    }
+    syncInputs();
+    renderWorkout();
+    if(!active.paused) requestWakeLock();
+    window.scrollTo(0,0);
+  }
+
+  function startWorkout(partId){
+    var part = partById(partId); if(!part) return;
+    active = {
+      part: part, startedAt: Date.now(), accumulatedMs: 0, paused: false,
+      exIdx: 0, setIdx: 0, logs: [], restSec: 90, restEndsAt: 0, restDone: false,
+      lastWeight: {}
+    };
+    persistActive();
+    enterWorkoutUI();
+    toast("开始计时，加油！");
+  }
+
+  function currentEx(){ return active.part.exercises[active.exIdx]; }
+
+  function syncInputs(){
+    var ex = currentEx();
+    var w = active.lastWeight[active.exIdx];
+    if(w == null){
+      var histW = savedWeights[weightKey(active.part.id, ex.name)];
+      if(histW != null) w = histW;
+    }
+    $("weightInput").value = (w==null ? "" : w);
+    $("repsInput").value = (ex.reps==null ? "" : ex.reps);
+  }
+
+  function renderWorkout(){
+    if(!active) return;
+    var part = active.part, ex = currentEx();
+    var done = active.logs.length, total = totalSets(part);
+    $("woProgressLab").textContent =
+      "第 "+(active.exIdx+1)+"/"+part.exercises.length+" 个动作 · "+
+      setLabel(ex, active.setIdx)+" · 已完成 "+done+"/"+total+" 组";
+    $("woBar").style.width = (total ? Math.round(done/total*100) : 0) + "%";
+    $("curKicker").textContent = "现在练 · "+setLabel(ex, active.setIdx);
+    $("curName").textContent = ex.name;
+    $("curTarget").textContent = "目标：" + ex.target + (ex.note ? "（"+ex.note+"）" : "");
+    var doneHere = doneFor(active.exIdx), dots = "";
+    for(var i=0;i<ex.sets;i++){
+      var cls = i<doneHere ? "dot done" : (i===active.setIdx ? "dot now" : "dot");
+      dots += '<span class="'+cls+'">'+(i<doneHere?"✓":(i+1))+'</span>';
+    }
+    $("curDots").innerHTML = dots;
+    $("pauseBtn").textContent = active.paused ? "继续" : "暂停";
+    $("completeBtn").textContent = active.paused ? "已暂停，点「继续」再练" : "完成这一组 ✓";
+
+    $("woList").innerHTML = part.exercises.map(function(e,i){
+      var d = doneFor(i);
+      var cls = "wo-ex" + (i===active.exIdx ? " now" : "") + (d>=e.sets ? " done" : "");
+      var st = d>=e.sets ? "已完成 ✓" : (i===active.exIdx ? "进行中 "+d+"/"+e.sets : d+"/"+e.sets+" 组");
+      return '<button class="'+cls+'" data-jump="'+i+'"><span class="nm">'+(i+1)+". "+esc(e.name)+
+        '</span><span class="st">'+st+'</span></button>';
+    }).join("");
+    var jumps = $("woList").querySelectorAll("[data-jump]");
+    for(var j=0;j<jumps.length;j++){
+      jumps[j].addEventListener("click", function(){ jumpTo(+this.getAttribute("data-jump")); });
+    }
+    tick();
+  }
+
+  function jumpTo(exIdx){
+    var ex = active.part.exercises[exIdx];
+    if(doneFor(exIdx) >= ex.sets){ toast("这个动作已经练完了"); return; }
+    active.exIdx = exIdx;
+    active.setIdx = doneFor(exIdx);
+    stopRest();
+    persistActive();
+    syncInputs(); renderWorkout();
+  }
+
+  function advance(){
+    var ex = currentEx();
+    if(active.setIdx + 1 < ex.sets){ active.setIdx++; return true; }
+    for(var i=active.exIdx+1;i<active.part.exercises.length;i++){
+      if(doneFor(i) < active.part.exercises[i].sets){
+        active.exIdx = i; active.setIdx = doneFor(i); return true;
+      }
+    }
+    for(var k=0;k<active.part.exercises.length;k++){
+      if(doneFor(k) < active.part.exercises[k].sets){
+        active.exIdx = k; active.setIdx = doneFor(k); return true;
+      }
+    }
+    return false;
+  }
+
+  function beep(){
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+      [0,0.22,0.44].forEach(function(off){
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.value = 880; o.type = "sine";
+        g.gain.setValueAtTime(0.18, audioCtx.currentTime+off);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+off+0.18);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(audioCtx.currentTime+off); o.stop(audioCtx.currentTime+off+0.2);
+      });
+    }catch(e){}
+    try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){}
+  }
+
+  function startRest(){
+    if(!active.restSec){ stopRest(); return; }
+    active.restEndsAt = Date.now() + active.restSec*1000;
+    active.restDone = false;
+    var ex = currentEx();
+    $("restNext").textContent = "下一组：" + ex.name + " · " + setLabel(ex, active.setIdx);
+    $("restBox").classList.add("active");
+    persistActive();
+    tick();
+  }
+  function stopRest(){
+    if(active) active.restEndsAt = 0;
+    $("restBox").classList.remove("active");
+  }
+
+  function completeSet(){
+    if(!active) return;
+    if(active.paused){ toast("训练暂停中，先点「继续」"); return; }
+    var ex = currentEx();
+    var wRaw = $("weightInput").value, rRaw = $("repsInput").value;
+    var weight = wRaw==="" ? null : parseFloat(wRaw);
+    var reps = rRaw==="" ? null : parseInt(rRaw,10);
+    if(weight!=null && !isNaN(weight)){
+      active.lastWeight[active.exIdx] = weight;
+      savedWeights[weightKey(active.part.id, ex.name)] = weight;
+      persistWeights();
+    }
+    active.logs.push({
+      exIdx: active.exIdx, setIdx: active.setIdx, exercise: ex.name,
+      weight: (weight==null||isNaN(weight)) ? null : weight,
+      reps: (reps==null||isNaN(reps)) ? null : reps
+    });
+    try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){}
+    var hasNext = advance();
+    if(!hasNext){
+      stopRest(); persistActive(); renderWorkout();
+      showFinish(true);
+      return;
+    }
+    syncInputs(); renderWorkout(); startRest();
+  }
+
+  function undoSet(){
+    if(!active || !active.logs.length){ toast("还没有完成的组可以撤销"); return; }
+    var last = active.logs.pop();
+    active.exIdx = last.exIdx; active.setIdx = last.setIdx;
+    stopRest(); persistActive(); syncInputs(); renderWorkout();
+    toast("已撤销上一组");
+  }
+  function skipExercise(){
+    if(!active) return;
+    var before = active.exIdx;
+    for(var i=active.exIdx+1;i<active.part.exercises.length;i++){
+      if(doneFor(i) < active.part.exercises[i].sets){
+        active.exIdx = i; active.setIdx = doneFor(i);
+        stopRest(); persistActive(); syncInputs(); renderWorkout(); return;
+      }
+    }
+    toast(before===active.part.exercises.length-1 ? "已经是最后一个动作了" : "后面的动作都练完了");
+  }
+
+  function togglePause(){
+    if(!active) return;
+    if(active.paused){
+      active.startedAt = Date.now(); active.paused = false; requestWakeLock();
+    } else {
+      active.accumulatedMs += Date.now()-active.startedAt; active.paused = true;
+      releaseWakeLock();
+    }
+    persistActive();
+    renderWorkout();
+  }
+
+  function tick(){
+    if(!active) return;
+    $("woTimer").textContent = fmtClock(elapsedSec());
+    if(active.restEndsAt){
+      var left = Math.ceil((active.restEndsAt - Date.now())/1000);
+      if(left <= 0){
+        stopRest(); persistActive(); beep(); toast("休息结束，开始下一组");
+      } else {
+        $("restTime").textContent = fmtClock(left);
+      }
+    }
+  }
+  setInterval(tick, 250);
+
+  /* ---------- 结束 / 保存 ---------- */
+  function showSheet(html){ $("sheet").innerHTML = html; $("overlay").classList.add("active"); }
+  function hideSheet(){ $("overlay").classList.remove("active"); }
+
+  function showFinish(allDone){
+    var done = active.logs.length, total = totalSets(active.part);
+    var dur = fmtDur(elapsedSec());
+    showSheet(
+      "<h2>"+(allDone ? "全部练完，漂亮！" : "结束这次训练？")+"</h2>"+
+      '<p><span class="big">'+dur+'</span><br>'+
+      esc(active.part.name)+" · 完成 "+done+"/"+total+" 组</p>"+
+      "<p>保存后会自动存到本机浏览器的「记录」里，点击记录可查看本次每组重量与次数。</p>"+
+      '<div class="btn-row"><button class="btn primary" id="saveFinish">保存并结束</button></div>'+
+      '<div class="btn-row"><button class="btn" id="keepGoing">继续练</button>'+
+      '<button class="btn danger" id="discardFinish">放弃本次</button></div>'
+    );
+    $("saveFinish").addEventListener("click", saveFinish);
+    $("keepGoing").addEventListener("click", hideSheet);
+    $("discardFinish").addEventListener("click", function(){
+      hideSheet(); endWorkoutUI(); toast("本次训练已放弃，没有保存");
+    });
+  }
+  function saveFinish(){
+    var part = active.part;
+    var detail = active.logs.filter(function(l){return l.weight!=null||l.reps!=null;}).length;
+    var savedLogs = active.logs.map(function(l){
+      return { exercise: l.exercise, weight: l.weight, reps: l.reps };
+    });
+    records.push({
+      id: dateKey(new Date())+"-"+part.id+"-"+Date.now(),
+      date: dateKey(new Date()), partId: part.id, partName: part.name,
+      durationSec: Math.round(elapsedSec()),
+      doneSets: active.logs.length, totalSets: totalSets(part),
+      note: detail ? "含 "+detail+" 组重量/次数记录" : "",
+      logs: savedLogs
+    });
+    persistRecords();
+    hideSheet(); endWorkoutUI(); renderRecords(); switchView("records");
+    toast("已自动保存到本地记录");
+  }
+  function endWorkoutUI(){
+    active = null; persistActive(); releaseWakeLock(); stopRest();
+    $("workout").classList.remove("active");
+    $("completeBar").classList.remove("active");
+    $("homeChrome").style.display = "";
+    $("pageTitle").textContent = "今天练哪一块？";
+    checkPendingWorkout();
+    window.scrollTo(0,0);
+  }
+
+  /* ---------- 休息预设 / 步进器 ---------- */
+  function setRestPreset(sec, skipPersist){
+    if(active){
+      active.restSec = sec;
+      if(!skipPersist) persistActive();
+    }
+    var chips = $("restPresets").querySelectorAll("[data-rest]");
+    for(var i=0;i<chips.length;i++){
+      chips[i].setAttribute("aria-pressed", +chips[i].getAttribute("data-rest")===sec ? "true" : "false");
+    }
+  }
+  $("restPresets").addEventListener("click", function(e){
+    var b = e.target.closest("[data-rest]"); if(!b) return;
+    setRestPreset(+b.getAttribute("data-rest"));
+  });
+  function step(inputId, delta, min){
+    var inp = $(inputId);
+    var v = parseFloat(inp.value);
+    if(isNaN(v)) v = 0;
+    v = Math.max(min, Math.round((v+delta)*10)/10);
+    inp.value = v;
+  }
+  $("wMinus").addEventListener("click", function(){ step("weightInput",-2.5,0); });
+  $("wPlus").addEventListener("click", function(){ step("weightInput", 2.5,0); });
+  $("rMinus").addEventListener("click", function(){ step("repsInput",-1,0); });
+  $("rPlus").addEventListener("click", function(){ step("repsInput", 1,0); });
+
+  $("completeBtn").addEventListener("click", completeSet);
+  $("undoBtn").addEventListener("click", undoSet);
+  $("skipBtn").addEventListener("click", skipExercise);
+  $("pauseBtn").addEventListener("click", togglePause);
+  $("finishBtn").addEventListener("click", function(){ if(active) showFinish(false); });
+  $("restSkip").addEventListener("click", function(){ stopRest(); persistActive(); toast("开始下一组"); });
+  $("restPlus").addEventListener("click", function(){
+    if(active && active.restEndsAt){ active.restEndsAt += 30000; persistActive(); tick(); }
+  });
+  $("overlay").addEventListener("click", function(e){ if(e.target===this) hideSheet(); });
+
+  /* ---------- 补录 / 备份 ---------- */
+  $("bfPart").innerHTML = PARTS.map(function(p){
+    return '<option value="'+p.id+'">'+p.name+" · "+totalSets(p)+' 组</option>';
+  }).join("");
+  $("bfDate").value = dateKey(new Date());
+  $("bfAdd").addEventListener("click", function(){
+    var part = partById($("bfPart").value);
+    var mins = parseFloat($("bfMinutes").value);
+    var date = $("bfDate").value || dateKey(new Date());
+    if(!part || isNaN(mins) || mins<=0){ toast("填一下时长（分钟）再保存"); return; }
+    var total = totalSets(part);
+    var setsRaw = $("bfSets").value;
+    var done = setsRaw==="" ? total : Math.max(0, Math.min(total, parseInt(setsRaw,10)||0));
+    records.push({
+      id: date+"-"+part.id+"-"+Date.now(), date: date, partId: part.id, partName: part.name,
+      durationSec: Math.round(mins*60), doneSets: done, totalSets: total, note: "补录", logs: []
+    });
+    persistRecords();
+    $("bfMinutes").value = ""; $("bfSets").value = "";
+    renderRecords(); toast("已补录 "+fmtDate(date)+" 的"+part.name);
+  });
+
+  $("exportBtn").addEventListener("click", function(){
+    var payload = JSON.stringify({
+      app:"健身空间网页版",
+      version: 2,
+      exportedAt:new Date().toISOString(),
+      records:records,
+      weights:savedWeights
+    }, null, 2);
+    var blob = new Blob([payload], {type:"application/json"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "健身记录备份-"+dateKey(new Date())+".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    toast("备份已导出，存到手机文件里");
+  });
+  $("importBtn").addEventListener("click", function(){ $("importFile").click(); });
+  $("importFile").addEventListener("change", function(){
+    var file = this.files && this.files[0]; this.value = "";
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var data = JSON.parse(reader.result);
+        var incoming = Array.isArray(data) ? data : data.records;
+        if(!Array.isArray(incoming)) throw new Error("bad");
+        var seen = {}; records.forEach(function(r){ seen[r.id]=1; });
+        var added = 0;
+        function cleanNum(v, max){
+          var n = Number(v);
+          if(!isFinite(n) || n < 0) return null;
+          return Math.min(max, Math.round(n));
+        }
+        incoming.forEach(function(r){
+          if(!r || typeof r !== "object") return;
+          var id = typeof r.id === "string" ? r.id.slice(0,80) : "";
+          var date = typeof r.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : "";
+          var part = partById(r.partId);
+          var durationSec = cleanNum(r.durationSec, 86400);
+          var doneSets = cleanNum(r.doneSets, 500);
+          var total = cleanNum(r.totalSets, 500);
+          if(!id || !date || !part || durationSec===null || doneSets===null || total===null) return;
+          if(seen[id]) return;
+          var cleanLogs = [];
+          if(Array.isArray(r.logs)){
+            r.logs.slice(0, 500).forEach(function(l){
+              if(!l || typeof l !== "object") return;
+              var exNm = typeof l.exercise === "string" ? l.exercise.slice(0,60) : "";
+              var w = l.weight == null ? null : Number(l.weight);
+              var rp = l.reps == null ? null : Number(l.reps);
+              if(exNm) cleanLogs.push({
+                exercise: exNm,
+                weight: (w != null && isFinite(w) && w >= 0) ? Math.min(2000, w) : null,
+                reps: (rp != null && isFinite(rp) && rp >= 0) ? Math.min(1000, Math.round(rp)) : null
+              });
+            });
+          }
+          records.push({
+            id: id, date: date, partId: part.id, partName: part.name,
+            durationSec: durationSec, doneSets: doneSets, totalSets: total,
+            note: typeof r.note === "string" ? r.note.slice(0,60) : "",
+            logs: cleanLogs
+          });
+          seen[id]=1; added++;
+        });
+        if(data && data.weights && typeof data.weights === "object" && !Array.isArray(data.weights)){
+          Object.keys(data.weights).forEach(function(k){
+            var v = Number(data.weights[k]);
+            if(typeof k === "string" && k.length < 100 && isFinite(v) && v >= 0){
+              savedWeights[k] = Math.min(2000, v);
+            }
+          });
+          persistWeights();
+        }
+        persistRecords();
+        renderRecords();
+        toast(added ? "导入成功，新增 "+added+" 条记录" : "没有新的记录可导入");
+      }catch(e){ toast("这个文件读不了，换一份备份试试"); }
+    };
+    reader.readAsText(file);
+  });
+  $("copyBtn").addEventListener("click", function(){
+    var lines = records.slice().sort(function(a,b){return a.date<b.date?-1:(a.date>b.date?1:0);}).map(function(r){
+      return fmtDate(r.date)+" "+r.partName+"："+fmtDur(r.durationSec)+"，完成 "+r.doneSets+"/"+r.totalSets+" 组";
+    });
+    var text = "健身记录\n" + (lines.length ? lines.join("\n") : "暂无记录");
+    function done(){ toast("记录摘要已复制"); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); }catch(e){}
+    ta.remove();
+  }
+
+  /* ---------- 页签 ---------- */
+  function switchView(name){
+    var tabs = document.querySelectorAll(".tabs [data-view]");
+    for(var i=0;i<tabs.length;i++){
+      tabs[i].setAttribute("aria-selected", tabs[i].getAttribute("data-view")===name ? "true" : "false");
+    }
+    ["train","plan","records"].forEach(function(v){
+      $("view-"+v).classList.toggle("active", v===name);
+    });
+    window.scrollTo(0,0);
+  }
+  document.querySelector(".tabs").addEventListener("click", function(e){
+    var b = e.target.closest("[data-view]"); if(!b) return;
+    switchView(b.getAttribute("data-view"));
+  });
+
+  /* ---------- 初始化 ---------- */
+  if(!storageAvailable){
+    var notice = $("storageNotice");
+    notice.classList.add("warn");
+    notice.textContent = "当前浏览器处于无痕/受限模式，无法自动保存记录；关闭页面前请先导出备份。";
+  }
+  var now = new Date();
+  $("dateLine").textContent = (now.getMonth()+1)+"月"+now.getDate()+"日 "+WEEK[now.getDay()]+" · 健身三分化";
+  checkPendingWorkout();
+  renderRecords();
+})();
+</script>
+</body>
+</html>
