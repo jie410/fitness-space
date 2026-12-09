@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#111614">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="健身空间">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -56,7 +56,7 @@
   button{cursor:pointer; min-height:44px}
   svg.ico{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:0 0 auto}
 
-  .wrap{max-width:920px; margin:0 auto; padding:16px 16px 24px}
+  .wrap{max-width:920px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top, 0px)) 16px 24px}
 
   /* Header */
   .top-head{
@@ -88,18 +88,18 @@
     backdrop-filter:blur(12px);
     border-top:1px solid var(--line);
     display:grid; grid-template-columns:repeat(3,1fr);
-    padding:6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding:8px 12px max(10px, env(safe-area-inset-bottom, 0px));
   }
   .nav-bar button{
     border:0; background:transparent; color:var(--muted);
     display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:3px; padding:6px 0; min-height:52px; font-size:11px; font-weight:700;
+    gap:3px; padding:4px 0; min-height:48px; font-size:11px; font-weight:700;
     position:relative; transition:color .16s;
   }
   .nav-bar button svg.ico{width:22px; height:22px; stroke-width:1.9}
   .nav-bar button[aria-selected="true"]{color:var(--accent)}
   .nav-bar button[aria-selected="true"]::before{
-    content:""; position:absolute; top:-6px; width:28px; height:3px;
+    content:""; position:absolute; top:-8px; width:28px; height:3px;
     border-radius:0 0 3px 3px; background:var(--accent);
   }
   body.in-workout .nav-bar{display:none}
@@ -504,7 +504,7 @@
 
   .complete-bar{
     position:fixed; left:0; right:0; bottom:0; z-index:45;
-    padding:10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding:10px 16px max(12px, env(safe-area-inset-bottom, 0px));
     background:color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter:blur(10px);
     border-top:1px solid var(--line); display:none;
   }
