@@ -517,11 +517,12 @@
   }
 
   /* Forms in Sheet */
-  .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .form-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px}
   .form-grid .full{grid-column:span 2}
-  .form-grid label{font-size:13px; color:var(--muted); display:block; font-weight:600}
+  .form-grid label{font-size:13px; color:var(--muted); display:block; font-weight:600; min-width:0}
   .form-grid input,.form-grid select{
-    width:100%; margin-top:5px; padding:10px 12px; border:1px solid var(--line);
+    width:100%; min-width:0; max-width:100%; display:block;
+    margin-top:5px; padding:10px 12px; border:1px solid var(--line);
     border-radius:12px; background:var(--surface2); font-size:16px; min-height:46px;
   }
 
@@ -1533,8 +1534,8 @@
       '<h2>补录一次训练</h2>'+
       '<p>忘记开计时也没关系，手动记一笔就能同步到本周打卡。</p>'+
       '<div class="form-grid">'+
-        '<label>日期<input type="date" id="bfDate" value="'+dateKey(new Date())+'"></label>'+
-        '<label>部位<select id="bfPart">'+opts+'</select></label>'+
+        '<label class="full">日期<input type="date" id="bfDate" value="'+dateKey(new Date())+'"></label>'+
+        '<label class="full">部位<select id="bfPart">'+opts+'</select></label>'+
         '<label>时长（分钟）<input type="number" id="bfMinutes" inputmode="numeric" min="1" placeholder="例如 60"></label>'+
         '<label>完成组数<input type="number" id="bfSets" inputmode="numeric" min="0" placeholder="留空＝全部完成"></label>'+
       '</div>'+
