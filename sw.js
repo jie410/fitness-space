@@ -1,5 +1,14 @@
-const CACHE_NAME = "fitness-space-v5";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "fitness-space-v6";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icon.svg",
+  "./assets/chest.jpg",
+  "./assets/back.jpg",
+  "./assets/shoulder.jpg",
+  "./assets/arms.jpg"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
