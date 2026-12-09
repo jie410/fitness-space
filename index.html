@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#0e1512">
+<meta name="theme-color" content="#111614">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,347 +12,508 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon.svg">
-<title>健身空间网页版</title>
+<title>健身空间 · 力量训练助手</title>
 <style>
   :root{
     color-scheme: light dark;
-    --bg:#edf1ec; --surface:#ffffff; --surface2:#f4f7f2; --ink:#132019; --muted:#5d6f63;
-    --line:#d9e2d8; --accent:#0e7a4a; --accent-ink:#ffffff; --lime:#c8f169; --dark:#0e1512;
-    --danger:#c0392b; --warn-bg:#fff4d6; --warn-ink:#7a5a00; --info-bg:#e5f3eb; --info-ink:#0e5a36;
-    --shadow:0 10px 30px rgba(19,32,25,.08);
-    --radius:18px;
+    --bg:#F2F4F3; --surface:#FFFFFF; --surface2:#F6F8F7; --ink:#111714; --muted:#5B6B62;
+    --line:#DFE5E1; --panel:#111614; --panel2:#1B221F; --panel-ink:#F2F7F4; --panel-muted:#8EA095;
+    --accent:#0D6E43; --accent-ink:#FFFFFF; --lime:#C8F169; --lime-ink:#0E1512;
+    --danger:#C8372D; --warn-bg:#FFF4D6; --warn-ink:#7A5A00; --info-bg:#E4F3EA; --info-ink:#0C5A37;
+    --shadow:0 2px 10px rgba(17,23,20,.04), 0 10px 26px rgba(17,23,20,.05);
+    --radius-lg:22px; --radius:16px; --radius-sm:12px;
   }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
-      --bg:#0b100d; --surface:#161e18; --surface2:#1c261f; --ink:#eef5ee; --muted:#9db3a4;
-      --line:#2a382e; --accent:#c8f169; --accent-ink:#132019; --dark:#050807;
-      --danger:#ff8a7a; --warn-bg:#33290f; --warn-ink:#ffd97a; --info-bg:#142a1e; --info-ink:#b9e8c8;
-      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --bg:#0B0E0D; --surface:#141917; --surface2:#1B221F; --ink:#F2F7F4; --muted:#8EA095;
+      --line:#25302B; --panel:#070A09; --panel2:#141B18; --panel-ink:#F2F7F4; --panel-muted:#8EA095;
+      --accent:#C8F169; --accent-ink:#0E1512; --lime:#C8F169; --lime-ink:#0E1512;
+      --danger:#FF857A; --warn-bg:#33290F; --warn-ink:#FFD97A; --info-bg:#142B1E; --info-ink:#BCEAC9;
+      --shadow:0 2px 12px rgba(0,0,0,.35);
     }
   }
   :root[data-theme="dark"]{
     color-scheme: dark;
-    --bg:#0b100d; --surface:#161e18; --surface2:#1c261f; --ink:#eef5ee; --muted:#9db3a4;
-    --line:#2a382e; --accent:#c8f169; --accent-ink:#132019; --dark:#050807;
-    --danger:#ff8a7a; --warn-bg:#33290f; --warn-ink:#ffd97a; --info-bg:#142a1e; --info-ink:#b9e8c8;
-    --shadow:0 10px 30px rgba(0,0,0,.35);
+    --bg:#0B0E0D; --surface:#141917; --surface2:#1B221F; --ink:#F2F7F4; --muted:#8EA095;
+    --line:#25302B; --panel:#070A09; --panel2:#141B18; --panel-ink:#F2F7F4; --panel-muted:#8EA095;
+    --accent:#C8F169; --accent-ink:#0E1512; --lime:#C8F169; --lime-ink:#0E1512;
+    --danger:#FF857A; --warn-bg:#33290F; --warn-ink:#FFD97A; --info-bg:#142B1E; --info-ink:#BCEAC9;
+    --shadow:0 2px 12px rgba(0,0,0,.35);
   }
-  :root[data-theme="light"]{
-    color-scheme: light;
-  }
+  :root[data-theme="light"]{ color-scheme: light; }
+
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html{scroll-behavior:smooth}
   body{
     margin:0; background:var(--bg); color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px));
   }
+  @media(min-width:768px){ body{ padding-bottom:48px; } }
+  body.in-workout{ padding-bottom:calc(104px + env(safe-area-inset-bottom, 0px)); }
   button,input,select{font:inherit; color:inherit}
   button{cursor:pointer; min-height:44px}
-  .wrap{max-width:880px; margin:0 auto; padding:18px 16px 110px}
-  /* header */
-  .top-head{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:14px}
-  .date-line{color:var(--muted); font-size:14px; margin:2px 0 4px}
-  h1{font-size:30px; line-height:1.2; margin:0; letter-spacing:.01em}
-  .icon-btn{
+  svg.ico{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:0 0 auto}
+
+  .wrap{max-width:920px; margin:0 auto; padding:16px 16px 24px}
+
+  /* Header */
+  .top-head{
+    display:flex; justify-content:space-between; align-items:center; gap:12px;
+    margin-bottom:16px;
+  }
+  .brand-left{display:flex; align-items:center; gap:12px; min-width:0}
+  .brand-mark{
+    width:42px; height:42px; border-radius:12px; background:var(--panel); color:var(--lime);
+    display:grid; place-items:center; flex:0 0 42px; border:1px solid rgba(255,255,255,.08);
+  }
+  .brand-mark svg{width:22px; height:22px}
+  .date-line{color:var(--muted); font-size:12px; font-weight:600; margin:0 0 2px}
+  h1{font-size:24px; line-height:1.2; margin:0; font-weight:800; letter-spacing:-.01em}
+  @media(min-width:768px){ h1{font-size:28px} }
+
+  .theme-btn{
     flex:0 0 auto; border:1px solid var(--line); background:var(--surface); color:var(--ink);
-    border-radius:999px; padding:0 14px; min-height:40px; font-size:13px; font-weight:700;
-    display:inline-flex; align-items:center; gap:5px; box-shadow:var(--shadow);
+    border-radius:999px; padding:0 13px; min-height:40px; font-size:13px; font-weight:700;
+    display:inline-flex; align-items:center; gap:6px; transition:transform .12s;
   }
-  .icon-btn:active{transform:scale(.97)}
-  .week-strip{
-    display:flex; gap:10px; flex-wrap:wrap; background:var(--dark); color:#eef5ee;
-    border-radius:var(--radius); padding:14px 16px; margin-bottom:16px;
+  .theme-btn:active{transform:scale(.97)}
+  .theme-btn svg.ico{width:16px; height:16px}
+
+  /* Desktop / Mobile Navigation */
+  .nav-bar{
+    position:fixed; left:0; right:0; bottom:0; z-index:40;
+    background:color-mix(in srgb, var(--surface) 94%, transparent);
+    backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);
+    display:grid; grid-template-columns:repeat(3,1fr);
+    padding:6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
   }
-  .week-strip .stat{flex:1 1 90px}
-  .week-strip .num{font-size:24px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--lime)}
-  .week-strip .lab{font-size:12px; color:#a9bda9; margin-top:2px}
-  /* resume banner */
-  .resume-banner{
-    display:none; background:var(--surface); border:2px solid var(--accent);
-    border-radius:var(--radius); padding:14px 16px; margin-bottom:16px;
-    box-shadow:var(--shadow);
+  .nav-bar button{
+    border:0; background:transparent; color:var(--muted);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:3px; padding:6px 0; min-height:52px; font-size:11px; font-weight:700;
+    position:relative; transition:color .16s;
   }
-  .resume-banner.show{display:block}
-  .resume-title{font-weight:800; font-size:16px}
-  .resume-sub{color:var(--muted); font-size:13px; margin-top:4px}
-  .resume-actions{display:flex; gap:10px; margin-top:12px}
-  .resume-actions .btn{flex:1; min-height:44px; padding:10px 12px}
-  /* tabs */
-  .tabs{
-    position:sticky; top:0; z-index:20; display:flex; gap:6px; padding:10px 0;
-    background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(10px);
+  .nav-bar button svg.ico{width:22px; height:22px; stroke-width:1.9}
+  .nav-bar button[aria-selected="true"]{color:var(--accent)}
+  .nav-bar button[aria-selected="true"]::before{
+    content:""; position:absolute; top:-6px; width:28px; height:3px;
+    border-radius:0 0 3px 3px; background:var(--accent);
   }
-  .tabs button{
-    flex:1; border:1px solid var(--line); background:var(--surface); border-radius:999px;
-    font-size:16px; font-weight:700; padding:10px 0; min-height:48px;
-    transition:background .18s, color .18s, border-color .18s;
+  body.in-workout .nav-bar{display:none}
+
+  @media(min-width:768px){
+    .nav-bar{
+      position:static; background:var(--surface); border:1px solid var(--line);
+      border-radius:14px; padding:4px; margin-bottom:18px; gap:4px; backdrop-filter:none;
+    }
+    .nav-bar button{
+      flex-direction:row; gap:8px; min-height:42px; font-size:14px; border-radius:10px;
+    }
+    .nav-bar button svg.ico{width:18px; height:18px}
+    .nav-bar button[aria-selected="true"]{
+      background:var(--panel); color:var(--lime);
+    }
+    .nav-bar button[aria-selected="true"]::before{display:none}
   }
-  .tabs button[aria-selected="true"]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+
   section.view{display:none}
   section.view.active{display:block}
-  /* part cards */
-  .parts{display:grid; grid-template-columns:1fr; gap:12px}
-  @media(min-width:640px){.parts{grid-template-columns:1fr 1fr} .parts .wide{grid-column:span 2}}
+
+  /* Resume Banner */
+  .resume-banner{
+    display:none; background:var(--surface); border:2px solid var(--accent);
+    border-radius:var(--radius); padding:14px 16px; margin-bottom:14px; box-shadow:var(--shadow);
+  }
+  .resume-banner.show{display:block}
+  .resume-top{display:flex; align-items:center; gap:8px; font-weight:800; font-size:15px}
+  .resume-dot{width:8px; height:8px; border-radius:50%; background:var(--accent)}
+  .resume-sub{color:var(--muted); font-size:13px; margin-top:4px; font-variant-numeric:tabular-nums}
+  .resume-actions{display:flex; gap:10px; margin-top:12px}
+  .resume-actions .btn{flex:1; min-height:42px; padding:8px 12px; font-size:14px}
+
+  /* Hero Weekly Dashboard */
+  .hero-dash{
+    background:var(--panel); color:var(--panel-ink);
+    border-radius:var(--radius-lg); padding:18px 18px 16px; margin-bottom:18px;
+    border:1px solid rgba(255,255,255,.07);
+  }
+  .hero-top{
+    display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;
+  }
+  .hero-label{font-size:13px; font-weight:700; color:var(--panel-muted)}
+  .hero-pill{
+    font-size:12px; font-weight:700; color:var(--lime);
+    background:rgba(200,241,105,.12); padding:4px 10px; border-radius:999px;
+    font-variant-numeric:tabular-nums;
+  }
+  .hero-stats{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:10px;
+    padding-bottom:16px; border-bottom:1px solid rgba(255,255,255,.09);
+  }
+  .hero-stat .num{
+    font-size:26px; font-weight:800; line-height:1.15; color:var(--panel-ink);
+    font-variant-numeric:tabular-nums; letter-spacing:-.02em;
+  }
+  .hero-stat .num.accent{color:var(--lime)}
+  .hero-stat .lab{font-size:12px; color:var(--panel-muted); margin-top:4px}
+  @media(min-width:640px){ .hero-stat .num{font-size:32px} }
+
+  .week-days{
+    display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:14px; text-align:center;
+  }
+  .wday{display:flex; flex-direction:column; align-items:center; gap:6px}
+  .wday-lab{font-size:11px; color:var(--panel-muted); font-weight:700}
+  .wday.today .wday-lab{color:var(--panel-ink)}
+  .wday-dot{
+    width:28px; height:28px; border-radius:50%; display:grid; place-items:center;
+    background:rgba(255,255,255,.07); color:transparent; border:1.5px solid transparent;
+    font-size:12px; font-weight:800;
+  }
+  .wday.today .wday-dot{border-color:rgba(200,241,105,.6)}
+  .wday.done .wday-dot{background:var(--lime); color:var(--lime-ink); border-color:var(--lime)}
+  .wday-dot svg{width:14px; height:14px; stroke-width:2.8}
+
+  /* Section heading */
+  .sec-head{
+    display:flex; justify-content:space-between; align-items:baseline; margin:4px 0 12px;
+  }
+  .sec-title{font-size:16px; font-weight:800; margin:0}
+  .sec-sub{font-size:12px; color:var(--muted); font-weight:600}
+
+  /* Part Cards */
+  .parts{display:grid; grid-template-columns:1fr; gap:10px}
+  @media(min-width:640px){ .parts{grid-template-columns:1fr 1fr; gap:12px} .parts .wide{grid-column:span 2} }
   .part-card{
     text-align:left; width:100%; border:1px solid var(--line); background:var(--surface);
-    border-radius:var(--radius); padding:16px; display:flex; gap:14px; align-items:center;
-    box-shadow:var(--shadow); transition:transform .12s, border-color .18s;
+    border-radius:var(--radius); padding:14px 16px; display:flex; gap:14px; align-items:center;
+    box-shadow:var(--shadow); transition:transform .12s, border-color .16s;
   }
   .part-card.recommended{border-color:var(--accent)}
-  .part-card:active{transform:scale(.99)}
-  .part-char{
-    flex:0 0 58px; width:58px; height:58px; border-radius:16px; display:grid; place-items:center;
-    background:var(--dark); color:var(--lime); font-size:28px; font-weight:800;
+  .part-card:active{transform:scale(.985)}
+  .part-ico{
+    flex:0 0 48px; width:48px; height:48px; border-radius:14px; display:grid; place-items:center;
+    background:var(--surface2); color:var(--ink); border:1px solid var(--line);
   }
+  .part-card.recommended .part-ico{background:var(--panel); color:var(--lime); border-color:var(--panel)}
+  .part-ico svg.ico{width:24px; height:24px; stroke-width:1.9}
   .part-main{flex:1; min-width:0}
   .part-name-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
-  .part-name{font-size:20px; font-weight:800}
+  .part-name{font-size:18px; font-weight:800; line-height:1.2}
   .badge{
-    display:inline-block; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px;
-    background:var(--info-bg); color:var(--info-ink);
+    display:inline-flex; align-items:center; font-size:11px; font-weight:800;
+    padding:2px 8px; border-radius:999px; background:var(--info-bg); color:var(--info-ink);
   }
-  .part-sub{color:var(--muted); font-size:13px; margin-top:2px}
-  .part-meta{color:var(--muted); font-size:13px; margin-top:6px; font-variant-numeric:tabular-nums}
+  .part-sub{color:var(--muted); font-size:13px; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .part-meta{color:var(--muted); font-size:12px; margin-top:6px; font-variant-numeric:tabular-nums}
   .start-pill{
-    flex:0 0 auto; background:var(--accent); color:var(--accent-ink); font-weight:800;
-    border-radius:999px; padding:10px 16px; font-size:15px;
+    flex:0 0 auto; background:var(--surface2); color:var(--ink); border:1px solid var(--line);
+    font-weight:800; border-radius:999px; padding:8px 14px; font-size:13px;
+    display:inline-flex; align-items:center; gap:4px;
   }
+  .part-card.recommended .start-pill{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  .start-pill svg{width:13px; height:13px; fill:currentColor; stroke:none}
+
   .tip{
-    margin-top:16px; background:var(--surface2); border:1px solid var(--line);
-    border-radius:var(--radius); padding:14px 16px; font-size:14px; line-height:1.65; color:var(--muted);
+    margin-top:16px; background:var(--surface); border:1px solid var(--line);
+    border-radius:var(--radius); padding:13px 15px; font-size:13px; line-height:1.65; color:var(--muted);
   }
   .tip strong{color:var(--ink)}
-  /* plan */
+
+  /* Plan Page */
   .plan-toolbar{
     display:flex; justify-content:space-between; align-items:center; gap:10px;
     margin-bottom:12px; flex-wrap:wrap;
   }
   .plan-toolbar .hint{font-size:13px; color:var(--muted)}
   .plan-toolbar .acts{display:flex; gap:8px}
-  .btn.sm{min-height:38px; padding:7px 13px; font-size:13px; border-radius:11px}
+  .btn{
+    border:1px solid var(--line); background:var(--surface); border-radius:var(--radius-sm);
+    padding:11px 15px; font-weight:700; font-size:15px; min-height:48px;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    transition:transform .12s;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  .btn.danger{color:var(--danger)}
+  .btn.sm{min-height:38px; padding:6px 12px; font-size:13px; border-radius:10px}
+  .btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px}
+  .btn-row .btn{flex:1 1 130px}
+
   details.part-plan{
     background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
-    margin-bottom:12px; overflow:hidden;
+    margin-bottom:10px; overflow:hidden; box-shadow:var(--shadow);
   }
   details.part-plan summary{
-    list-style:none; cursor:pointer; padding:16px; font-size:18px; font-weight:800;
-    display:flex; justify-content:space-between; align-items:center; min-height:56px; gap:10px;
+    list-style:none; cursor:pointer; padding:14px 16px;
+    display:flex; justify-content:space-between; align-items:center; min-height:58px; gap:10px;
   }
   details.part-plan summary::-webkit-details-marker{display:none}
+  .plan-sum-left{display:flex; align-items:center; gap:10px; min-width:0}
+  .plan-sum-ico{
+    width:36px; height:36px; border-radius:10px; background:var(--surface2); border:1px solid var(--line);
+    display:grid; place-items:center; flex:0 0 36px; color:var(--ink);
+  }
+  .plan-sum-ico svg.ico{width:19px; height:19px}
+  .plan-sum-name{font-size:17px; font-weight:800}
+  .plan-sum-sub{display:block; font-size:12px; color:var(--muted); font-weight:600; margin-top:1px}
   .sum-right{display:flex; align-items:center; gap:8px; flex:0 0 auto}
-  .chev{
-    display:inline-block; font-size:12px; color:var(--muted);
-    transition:transform .2s;
-  }
+  .chev{display:inline-flex; color:var(--muted); transition:transform .2s}
+  .chev svg{width:16px; height:16px}
   details[open] > summary .chev{transform:rotate(180deg)}
-  details.part-plan summary .meta{font-size:13px; color:var(--muted); font-weight:600; text-align:right}
+  details.part-plan summary .meta{font-size:12px; color:var(--muted); font-weight:700; font-variant-numeric:tabular-nums}
+
   .ex-row{
-    display:flex; justify-content:space-between; align-items:center; gap:14px; padding:12px 16px;
-    border-top:1px solid var(--line); font-size:15px; line-height:1.5;
+    display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 16px;
+    border-top:1px solid var(--line); font-size:15px; line-height:1.45;
   }
-  .ex-row .t{color:var(--muted); text-align:right; flex:0 0 auto; font-variant-numeric:tabular-nums}
-  .ex-row .note{display:block; color:var(--muted); font-size:13px}
+  .ex-row .ex-title{font-weight:700}
+  .ex-row .t{color:var(--muted); text-align:right; flex:0 0 auto; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums}
+  .ex-row .note{display:block; color:var(--muted); font-size:12px; margin-top:2px}
+  .ex-row .w-tag{
+    display:inline-block; margin-top:4px; font-size:11px; font-weight:700;
+    color:var(--info-ink); background:var(--info-bg); padding:1px 7px; border-radius:6px;
+  }
   .ex-edit-btns{display:flex; gap:6px; flex:0 0 auto}
   .ex-edit-btns button{
-    border:1px solid var(--line); background:var(--surface2); border-radius:9px;
+    border:1px solid var(--line); background:var(--surface2); border-radius:8px;
     padding:4px 10px; font-size:12px; font-weight:700; min-height:34px;
   }
   .ex-edit-btns button.danger{color:var(--danger)}
-  .plan-add-row{
-    border-top:1px solid var(--line); padding:10px 16px; background:var(--surface2);
-  }
+  .plan-add-row{border-top:1px solid var(--line); padding:10px 16px; background:var(--surface2)}
   .plan-add-row button{
     width:100%; border:1px dashed var(--line); background:var(--surface);
-    border-radius:12px; padding:9px; font-size:14px; font-weight:700; color:var(--accent);
-    min-height:42px;
+    border-radius:10px; padding:9px; font-size:14px; font-weight:700; color:var(--accent); min-height:42px;
   }
-  /* records */
+
+  /* Records Page */
+  .rec-summary{
+    background:var(--panel); color:var(--panel-ink); border-radius:var(--radius-lg);
+    padding:16px 18px; margin-bottom:12px; display:grid; grid-template-columns:repeat(3,1fr); gap:10px;
+    border:1px solid rgba(255,255,255,.07);
+  }
+  .rec-summary .num{font-size:22px; font-weight:800; color:var(--lime); font-variant-numeric:tabular-nums}
+  .rec-summary .lab{font-size:12px; color:var(--panel-muted); margin-top:3px}
+  .rec-toolbar{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px}
+  .rec-toolbar .btn{min-height:44px; font-size:14px; padding:8px 12px}
+  .rec-toolbar .btn svg.ico{width:17px; height:17px}
+
   .filter-bar{
-    display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:12px;
+    display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:10px;
     scrollbar-width:none;
   }
   .filter-bar::-webkit-scrollbar{display:none}
-  .filter-bar .chip{flex:0 0 auto; padding:7px 14px; min-height:38px; font-size:13px}
+  .chip{
+    border:1px solid var(--line); background:var(--surface); border-radius:999px;
+    padding:7px 14px; font-weight:700; min-height:38px; font-size:13px; flex:0 0 auto;
+  }
+  .chip[aria-pressed="true"]{background:var(--panel); color:var(--lime); border-color:var(--panel)}
+
   details.rec-card{
     background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
-    margin-bottom:10px; overflow:hidden;
+    margin-bottom:10px; overflow:hidden; box-shadow:var(--shadow);
   }
   details.rec-card summary{
     list-style:none; cursor:pointer; padding:14px 16px;
     display:flex; justify-content:space-between; gap:12px; align-items:center;
   }
   details.rec-card summary::-webkit-details-marker{display:none}
-  .rec-title{font-weight:800; font-size:16px}
-  .rec-sub{color:var(--muted); font-size:13px; margin-top:3px; line-height:1.5}
-  .rec-dur{font-size:19px; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .rec-left{display:flex; align-items:center; gap:12px; min-width:0}
+  .rec-ico{
+    width:40px; height:40px; border-radius:12px; background:var(--surface2); border:1px solid var(--line);
+    display:grid; place-items:center; flex:0 0 40px; color:var(--ink);
+  }
+  .rec-ico svg.ico{width:20px; height:20px}
+  .rec-title{font-weight:800; font-size:15px}
+  .rec-sub{color:var(--muted); font-size:12px; margin-top:3px; line-height:1.45; font-variant-numeric:tabular-nums}
+  .rec-dur{font-size:17px; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap}
   .rec-body{
     border-top:1px solid var(--line); padding:12px 16px; background:var(--surface2);
     font-size:13px; color:var(--muted);
   }
   .rec-log-row{
-    display:flex; justify-content:space-between; gap:10px; padding:5px 0;
+    display:flex; justify-content:space-between; gap:10px; padding:6px 0;
     border-bottom:1px dashed var(--line); font-variant-numeric:tabular-nums;
   }
   .rec-log-row:last-of-type{border-bottom:0}
-  .rec-log-row .ex-nm{color:var(--ink); font-weight:600}
+  .rec-log-row .ex-nm{color:var(--ink); font-weight:700}
   .rec-actions{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px}
-  .rec-vol{font-size:12px; font-weight:700; color:var(--ink)}
+  .rec-vol{font-size:12px; font-weight:800; color:var(--ink)}
   .rec-del{
     border:1px solid var(--line); background:var(--surface); color:var(--danger);
-    border-radius:10px; padding:6px 12px; font-size:13px; font-weight:700; min-height:36px;
+    border-radius:9px; padding:6px 12px; font-size:12px; font-weight:700; min-height:36px;
   }
-  .panel{
-    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
-    padding:16px; margin:16px 0;
-  }
-  .panel h2{font-size:17px; margin:0 0 12px}
-  .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
-  .form-grid .full{grid-column:span 2}
-  .form-grid label{font-size:13px; color:var(--muted); display:block}
-  .form-grid input,.form-grid select{
-    width:100%; margin-top:5px; padding:11px 12px; border:1px solid var(--line);
-    border-radius:12px; background:var(--surface2); font-size:16px; min-height:48px;
-  }
-  .btn{
-    border:1px solid var(--line); background:var(--surface); border-radius:14px;
-    padding:12px 16px; font-weight:700; font-size:15px; min-height:50px;
-  }
-  .btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
-  .btn.danger{color:var(--danger)}
-  .btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px}
-  .btn-row .btn{flex:1 1 140px}
+
   .notice{
-    background:var(--info-bg); color:var(--info-ink); border-radius:12px;
-    padding:10px 12px; font-size:13px; line-height:1.6; margin-bottom:12px;
+    background:var(--info-bg); color:var(--info-ink); border-radius:var(--radius-sm);
+    padding:10px 12px; font-size:12px; line-height:1.6; margin-bottom:12px;
   }
   .notice.warn{background:var(--warn-bg); color:var(--warn-ink)}
-  .empty{color:var(--muted); text-align:center; padding:28px 0; font-size:15px}
-  /* workout */
+  .empty{
+    background:var(--surface); border:1px dashed var(--line); border-radius:var(--radius);
+    color:var(--muted); text-align:center; padding:32px 16px; font-size:14px; line-height:1.7;
+  }
+
+  /* Workout Screen */
   #workout{display:none}
   #workout.active{display:block}
   .wo-top{
-    background:var(--dark); color:#eef5ee; border-radius:22px; padding:18px; margin-bottom:14px;
+    background:var(--panel); color:var(--panel-ink); border-radius:var(--radius-lg);
+    padding:18px; margin-bottom:14px; border:1px solid rgba(255,255,255,.07);
   }
   .wo-top-head{display:flex; justify-content:space-between; align-items:center; gap:10px}
-  .wo-part{font-size:15px; color:#a9bda9; font-weight:700}
+  .wo-part{font-size:14px; color:var(--panel-muted); font-weight:700}
   .mute-btn{
-    border:1px solid rgba(255,255,255,.25); background:transparent; color:#cfe0cf;
+    border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.06); color:var(--panel-ink);
     border-radius:999px; padding:4px 12px; font-size:12px; font-weight:700; min-height:34px;
+    display:inline-flex; align-items:center; gap:5px;
   }
+  .mute-btn svg.ico{width:15px; height:15px}
   .wo-timer{
-    font-size:56px; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums;
-    letter-spacing:.02em; margin:4px 0;
+    font-size:56px; font-weight:800; line-height:1.08; font-variant-numeric:tabular-nums;
+    letter-spacing:-.02em; margin:8px 0 4px;
   }
-  .wo-progress-lab{font-size:14px; color:#cfe0cf; font-variant-numeric:tabular-nums}
-  .bar{height:10px; background:rgba(255,255,255,.16); border-radius:999px; margin-top:10px; overflow:hidden}
+  .wo-progress-lab{font-size:13px; color:#C4D4CA; font-variant-numeric:tabular-nums}
+  .bar{height:8px; background:rgba(255,255,255,.14); border-radius:999px; margin-top:10px; overflow:hidden}
   .bar>i{display:block; height:100%; background:var(--lime); border-radius:999px; transition:width .3s}
   .wo-top-btns{display:flex; gap:10px; margin-top:14px}
   .wo-top-btns button{
-    flex:1; border-radius:12px; border:1px solid rgba(255,255,255,.3);
-    background:transparent; color:#eef5ee; font-weight:700; min-height:48px; font-size:15px;
+    flex:1; border-radius:12px; border:1px solid rgba(255,255,255,.22);
+    background:rgba(255,255,255,.06); color:var(--panel-ink); font-weight:700; min-height:46px; font-size:14px;
   }
+
+  /* Circular SVG Rest Timer */
+  .rest-box{
+    display:none; background:var(--panel); color:var(--panel-ink); border-radius:var(--radius-lg);
+    padding:20px 18px 18px; margin-bottom:14px; text-align:center;
+    border:1px solid rgba(200,241,105,.25);
+  }
+  .rest-box.active{display:block}
+  .rest-ring-wrap{
+    position:relative; width:152px; height:152px; margin:0 auto 12px;
+    display:grid; place-items:center;
+  }
+  .rest-ring-wrap svg{width:152px; height:152px; transform:rotate(-90deg)}
+  .rest-track{fill:none; stroke:rgba(255,255,255,.12); stroke-width:9}
+  .rest-arc{
+    fill:none; stroke:var(--lime); stroke-width:9; stroke-linecap:round;
+    stroke-dasharray:389.56; stroke-dashoffset:0; transition:stroke-dashoffset .25s linear;
+  }
+  .rest-center{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center}
+  .rest-lab{color:var(--panel-muted); font-weight:700; font-size:12px}
+  .rest-time{font-size:38px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--lime); line-height:1.1; margin-top:2px}
+  .rest-next{color:#C4D4CA; font-size:13px; margin-bottom:14px}
+  .rest-btns{display:flex; gap:10px}
+  .rest-btns button{
+    flex:1; border-radius:12px; border:1px solid rgba(255,255,255,.24); background:rgba(255,255,255,.06);
+    color:var(--panel-ink); font-weight:700; min-height:48px; font-size:14px;
+  }
+  .rest-btns button.primary-rest{background:var(--lime); color:var(--lime-ink); border-color:var(--lime)}
+
+  /* Current Exercise Card */
   .current{
-    background:var(--surface); border:1px solid var(--line); border-radius:22px;
-    padding:18px; box-shadow:var(--shadow); margin-bottom:14px;
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg);
+    padding:18px; box-shadow:var(--shadow); margin-bottom:12px;
   }
-  .cur-kicker{color:var(--accent); font-weight:800; font-size:14px}
-  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cur-kicker{color:var(--lime)}}
-  :root[data-theme="dark"] .cur-kicker{color:var(--lime)}
-  .cur-name{font-size:30px; font-weight:800; line-height:1.25; margin:6px 0 4px}
-  .cur-target{color:var(--muted); font-size:15px; line-height:1.6}
+  .cur-kicker{color:var(--accent); font-weight:800; font-size:13px}
+  .cur-name{font-size:26px; font-weight:800; line-height:1.25; margin:6px 0 4px}
+  .cur-target{color:var(--muted); font-size:14px; line-height:1.55}
   .cur-last{
-    display:inline-block; margin-top:6px; font-size:12px; font-weight:700;
+    display:inline-flex; align-items:center; gap:5px; margin-top:8px; font-size:12px; font-weight:700;
     color:var(--info-ink); background:var(--info-bg); padding:3px 10px; border-radius:999px;
   }
   .dots{display:flex; gap:8px; margin:14px 0 4px; flex-wrap:wrap}
   .dot{
-    width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
-    border:2px solid var(--line); font-weight:800; font-size:14px; color:var(--muted);
+    width:36px; height:36px; border-radius:50%; display:grid; place-items:center;
+    border:2px solid var(--line); font-weight:800; font-size:13px; color:var(--muted);
     font-variant-numeric:tabular-nums;
   }
   .dot.done{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
-  .dot.now{border-color:var(--accent); color:var(--ink); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent)}
-  .steppers{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; margin-top:14px}
+  .dot.now{border-color:var(--accent); color:var(--ink); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent)}
+
+  .steppers{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; margin-top:16px}
   .stepper{min-width:0}
-  .stepper label{font-size:13px; color:var(--muted); display:block; margin-bottom:6px; font-weight:700}
+  .stepper label{font-size:12px; color:var(--muted); display:block; margin-bottom:6px; font-weight:700}
   .stepper .row{display:flex; align-items:stretch; gap:6px; min-width:0}
   .stepper button{
-    flex:0 0 48px; border:1px solid var(--line); background:var(--surface2);
-    border-radius:12px; font-size:22px; font-weight:800; min-height:54px;
+    flex:0 0 46px; border:1px solid var(--line); background:var(--surface2);
+    border-radius:12px; font-size:20px; font-weight:800; min-height:52px;
   }
   .stepper input{
     flex:1 1 0; width:0; min-width:0; text-align:center; font-size:22px; font-weight:800;
     border:1px solid var(--line); border-radius:12px; background:var(--surface2);
-    padding:10px 4px; font-variant-numeric:tabular-nums; min-height:54px;
+    padding:8px 4px; font-variant-numeric:tabular-nums; min-height:52px;
   }
-  .rest-presets{display:flex; gap:8px; align-items:center; margin-top:16px; flex-wrap:wrap}
-  .rest-presets span{font-size:13px; color:var(--muted); font-weight:700}
-  .chip{
-    border:1px solid var(--line); background:var(--surface2); border-radius:999px;
-    padding:8px 16px; font-weight:700; min-height:42px; font-size:14px;
+  .rest-presets{display:flex; gap:6px; align-items:center; margin-top:16px; flex-wrap:wrap}
+  .rest-presets span{font-size:12px; color:var(--muted); font-weight:700; margin-right:2px}
+  .rest-presets .chip{padding:6px 13px; min-height:36px; font-size:13px}
+
+  .wo-tools{display:flex; gap:10px; margin-bottom:12px}
+  .wo-tools .btn{flex:1; min-height:46px; font-size:14px}
+
+  .wo-list{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    overflow:hidden; margin-bottom:12px;
   }
-  .chip[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
-  .rest-box{
-    display:none; background:var(--dark); color:#eef5ee; border-radius:22px;
-    padding:18px; margin-bottom:14px; text-align:center;
-  }
-  .rest-box.active{display:block}
-  .rest-lab{color:#a9bda9; font-weight:700; font-size:14px}
-  .rest-time{font-size:54px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--lime); line-height:1.15}
-  .rest-bar{height:6px; background:rgba(255,255,255,.16); border-radius:999px; margin:8px 0 10px; overflow:hidden}
-  .rest-bar>i{display:block; height:100%; background:var(--lime); border-radius:999px; transition:width .25s linear}
-  .rest-next{color:#cfe0cf; font-size:14px; margin-bottom:12px}
-  .rest-btns{display:flex; gap:10px}
-  .rest-btns button{
-    flex:1; border-radius:12px; border:1px solid rgba(255,255,255,.3); background:transparent;
-    color:#eef5ee; font-weight:700; min-height:50px; font-size:15px;
-  }
-  .wo-list{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; margin-bottom:14px}
   .wo-ex{
     width:100%; text-align:left; border:0; border-top:1px solid var(--line); background:transparent;
     padding:13px 16px; display:flex; justify-content:space-between; gap:12px; align-items:center;
-    font-size:15px; min-height:54px;
+    font-size:14px; min-height:52px;
   }
   .wo-ex:first-child{border-top:0}
-  .wo-ex .st{color:var(--muted); font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums}
+  .wo-ex .st{color:var(--muted); font-size:12px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums}
   .wo-ex.now{font-weight:800; background:var(--surface2)}
   .wo-ex.done{color:var(--muted)}
   .wo-ex.done .nm{text-decoration:line-through}
-  .wo-tools{display:flex; gap:10px; margin-bottom:14px}
-  .wo-tools .btn{flex:1}
+
   .complete-bar{
-    position:fixed; left:0; right:0; bottom:0; z-index:30;
-    padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    background:color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter:blur(10px);
-    display:none;
+    position:fixed; left:0; right:0; bottom:0; z-index:45;
+    padding:10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    background:color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter:blur(10px);
+    border-top:1px solid var(--line); display:none;
   }
   .complete-bar.active{display:block}
   .complete-bar button{
-    display:block; width:100%; max-width:848px; margin:0 auto; border:0; border-radius:18px;
-    background:var(--accent); color:var(--accent-ink); font-size:20px; font-weight:800;
-    padding:18px; min-height:64px; box-shadow:var(--shadow);
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    width:100%; max-width:888px; margin:0 auto; border:0; border-radius:16px;
+    background:var(--accent); color:var(--accent-ink); font-size:18px; font-weight:800;
+    padding:16px; min-height:58px; box-shadow:var(--shadow);
   }
-  /* modal + toast */
+
+  /* Forms in Sheet */
+  .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .form-grid .full{grid-column:span 2}
+  .form-grid label{font-size:13px; color:var(--muted); display:block; font-weight:600}
+  .form-grid input,.form-grid select{
+    width:100%; margin-top:5px; padding:10px 12px; border:1px solid var(--line);
+    border-radius:12px; background:var(--surface2); font-size:16px; min-height:46px;
+  }
+
+  /* Bottom Sheet & Toast */
   .overlay{
-    position:fixed; inset:0; z-index:50; background:rgba(5,10,7,.55);
-    display:none; align-items:flex-end; justify-content:center; padding:16px;
-    padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    position:fixed; inset:0; z-index:60; background:rgba(7,10,9,.6);
+    display:none; align-items:flex-end; justify-content:center; padding:12px;
+    padding-bottom:calc(12px + env(safe-area-inset-bottom, 0px));
   }
   .overlay.active{display:flex}
   .sheet{
     background:var(--surface); color:var(--ink); border-radius:22px; padding:20px;
     width:100%; max-width:520px; max-height:86vh; overflow:auto;
+    border:1px solid var(--line);
   }
-  .sheet h2{margin:0 0 8px; font-size:22px}
-  .sheet p{color:var(--muted); line-height:1.65; font-size:15px}
+  .sheet-handle{width:38px; height:4px; border-radius:999px; background:var(--line); margin:0 auto 14px}
+  .sheet h2{margin:0 0 8px; font-size:20px; font-weight:800}
+  .sheet p{color:var(--muted); line-height:1.6; font-size:14px; margin:6px 0 12px}
   .sheet .big{font-size:34px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums}
+
   .toast{
-    position:fixed; left:50%; transform:translateX(-50%) translateY(20px); z-index:60;
-    bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    background:var(--dark); color:#eef5ee; padding:12px 18px; border-radius:999px;
-    font-size:14px; font-weight:700; opacity:0; pointer-events:none; transition:.25s;
-    max-width:92vw; text-align:center;
+    position:fixed; left:50%; transform:translateX(-50%) translateY(16px); z-index:70;
+    bottom:calc(94px + env(safe-area-inset-bottom, 0px));
+    background:var(--panel); color:var(--panel-ink); padding:11px 18px; border-radius:999px;
+    font-size:13px; font-weight:700; opacity:0; pointer-events:none; transition:.22s;
+    max-width:90vw; text-align:center; border:1px solid rgba(255,255,255,.12);
   }
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
   @media (prefers-reduced-motion: reduce){*{transition:none!important; scroll-behavior:auto!important}}
@@ -360,45 +521,64 @@
 </head>
 <body>
 <main class="wrap">
-  <div class="top-head">
-    <div>
-      <p class="date-line" id="dateLine"></p>
-      <h1 id="pageTitle">今天练哪一块？</h1>
+  <header class="top-head">
+    <div class="brand-left">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>
+        </svg>
+      </div>
+      <div>
+        <p class="date-line" id="dateLine"></p>
+        <h1 id="pageTitle">今天练哪一块？</h1>
+      </div>
     </div>
-    <button class="icon-btn" id="themeBtn" aria-label="切换深浅色主题">自动主题</button>
-  </div>
+    <button class="theme-btn" id="themeBtn" aria-label="切换深浅色主题"></button>
+  </header>
 
   <div id="homeChrome">
+    <nav class="nav-bar" role="tablist" aria-label="主导航">
+      <button role="tab" data-view="train" aria-selected="true">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>
+        <span>训练</span>
+      </button>
+      <button role="tab" data-view="plan" aria-selected="false">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        <span>计划</span>
+      </button>
+      <button role="tab" data-view="records" aria-selected="false">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 4 3 5-6"/></svg>
+        <span>记录</span>
+      </button>
+    </nav>
+
     <div class="resume-banner" id="resumeBanner">
-      <div class="resume-title" id="resumeTitle">有未完成的训练</div>
+      <div class="resume-top"><span class="resume-dot"></span><span id="resumeTitle">有未完成的训练</span></div>
       <div class="resume-sub" id="resumeSub"></div>
       <div class="resume-actions">
         <button class="btn primary" id="resumeBtn">继续上次训练</button>
         <button class="btn danger" id="discardSavedBtn">放弃</button>
       </div>
     </div>
-
-    <div class="week-strip" id="weekStrip" aria-label="本周统计"></div>
-    <nav class="tabs" role="tablist" aria-label="健身空间">
-      <button role="tab" data-view="train" aria-selected="true">训练</button>
-      <button role="tab" data-view="plan" aria-selected="false">计划</button>
-      <button role="tab" data-view="records" aria-selected="false">记录</button>
-    </nav>
   </div>
 
-  <!-- 训练 -->
+  <!-- 训练页 -->
   <section class="view active" id="view-train">
+    <div class="hero-dash" id="heroDash" aria-label="本周训练概览"></div>
+    <div class="sec-head">
+      <h2 class="sec-title">选择今日部位</h2>
+      <span class="sec-sub" id="splitCountSub"></span>
+    </div>
     <div class="parts" id="partCards"></div>
     <div class="tip">
-      <strong>放到手机主屏幕：</strong>iPhone 用 Safari 打开本页，点底部「分享」→「添加到主屏幕」；
-      安卓用浏览器菜单点「添加到主屏幕」，桌面上就会多一个「健身空间」图标，地下室没信号也能离线打开。
+      <strong>添加到手机桌面：</strong>iPhone Safari 点「分享 → 添加到主屏幕」，安卓浏览器点「添加到主屏幕」，支持离线打开，地下室健身房也能直接计时记录。
     </div>
   </section>
 
-  <!-- 计划 -->
+  <!-- 计划页 -->
   <section class="view" id="view-plan">
     <div class="plan-toolbar">
-      <span class="hint" id="planHint">点部位可展开查看动作与上次重量</span>
+      <span class="hint" id="planHint">点开部位查看动作与上次重量</span>
       <div class="acts">
         <button class="btn sm" id="toggleEditPlanBtn">编辑计划</button>
         <button class="btn sm danger" id="resetPlanBtn" style="display:none">恢复默认</button>
@@ -407,34 +587,23 @@
     <div id="planList"></div>
   </section>
 
-  <!-- 记录 -->
+  <!-- 记录页 -->
   <section class="view" id="view-records">
-    <div class="notice" id="storageNotice">记录会自动保存在当前浏览器的本地存储中，刷新或关闭页面不会丢失；换手机或清理缓存前，可用下方「导出备份」保存文件。</div>
+    <div class="rec-summary" id="recSummary" aria-label="累计统计"></div>
+    <div class="rec-toolbar">
+      <button class="btn primary" id="openBackfillBtn">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        <span>补录训练</span>
+      </button>
+      <button class="btn" id="openBackupBtn">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        <span>备份 / 恢复</span>
+      </button>
+    </div>
+    <div class="notice" id="storageNotice" style="display:none"></div>
     <div class="filter-bar" id="recordFilterBar" aria-label="按部位筛选"></div>
     <div id="recordList"></div>
-
-    <div class="panel">
-      <h2>补录一次已经练完的训练</h2>
-      <div class="form-grid">
-        <label>日期<input type="date" id="bfDate"></label>
-        <label>部位
-          <select id="bfPart"></select>
-        </label>
-        <label>时长（分钟）<input type="number" id="bfMinutes" inputmode="numeric" min="1" placeholder="例如 60"></label>
-        <label>完成组数<input type="number" id="bfSets" inputmode="numeric" min="0" placeholder="留空＝全部完成"></label>
-      </div>
-      <div class="btn-row"><button class="btn primary" id="bfAdd">加到记录里</button></div>
-    </div>
-
-    <div class="panel">
-      <h2>备份与恢复</h2>
-      <div class="btn-row" style="margin-top:0">
-        <button class="btn" id="exportBtn">导出备份</button>
-        <button class="btn" id="importBtn">导入备份</button>
-        <button class="btn" id="copyBtn">复制记录摘要</button>
-      </div>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
-    </div>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
   </section>
 
   <!-- 训练中 -->
@@ -442,7 +611,7 @@
     <div class="wo-top">
       <div class="wo-top-head">
         <div class="wo-part" id="woPart"></div>
-        <button class="mute-btn" id="muteBtn" aria-pressed="false">提示音：开</button>
+        <button class="mute-btn" id="muteBtn" aria-pressed="false"></button>
       </div>
       <div class="wo-timer" id="woTimer">00:00</div>
       <div class="wo-progress-lab" id="woProgressLab"></div>
@@ -454,13 +623,20 @@
     </div>
 
     <div class="rest-box" id="restBox">
-      <div class="rest-lab">组间休息</div>
-      <div class="rest-time" id="restTime">1:30</div>
-      <div class="rest-bar"><i id="restBar" style="width:100%"></i></div>
+      <div class="rest-ring-wrap">
+        <svg viewBox="0 0 152 152" aria-hidden="true">
+          <circle class="rest-track" cx="76" cy="76" r="62"/>
+          <circle class="rest-arc" id="restArc" cx="76" cy="76" r="62"/>
+        </svg>
+        <div class="rest-center">
+          <div class="rest-lab">组间休息</div>
+          <div class="rest-time" id="restTime">1:30</div>
+        </div>
+      </div>
       <div class="rest-next" id="restNext"></div>
       <div class="rest-btns">
         <button id="restPlus">+30 秒</button>
-        <button id="restSkip">休息好了，开始下一组</button>
+        <button class="primary-rest" id="restSkip">开始下一组</button>
       </div>
     </div>
 
@@ -503,7 +679,7 @@
     </div>
 
     <div class="wo-list" id="woList"></div>
-    <p class="tip" style="margin-top:0">点上面的任意动作可以跳过去练；练完一组点底部大按钮，会自动进入下一组并开始休息倒计时。</p>
+    <p class="tip" style="margin-top:0">点上面任意动作可直接跳转；练完一组点底部主按钮，自动记录并开启组间倒计时。</p>
   </section>
 </main>
 
@@ -525,6 +701,27 @@
   var KEY_ACTIVE  = "fitness_space_active_v1";
   var KEY_PLAN    = "fitness_space_plan_v1";
   var KEY_PREFS   = "fitness_space_prefs_v1";
+  var RING_CIRC   = 389.56; // 2 * PI * 62
+
+  /* ---------- 统一线性 SVG 图标 ---------- */
+  var PART_ICONS = {
+    chest: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 9c0-2 2-4 5-4 1.8 0 3 1.2 3 2.5C12 6.2 13.2 5 15 5c3 0 5 2 5 4 0 3.5-2.5 5.5-5 6.5l-3 1.5-3-1.5C6.5 14.5 4 12.5 4 9z"/><path d="M12 7.5v9.5"/></svg>',
+    back: '<svg class="ico" viewBox="0 0 24 24"><path d="M5 5l4 14h6l4-14"/><path d="M12 5v14M8 9h8M9 13h6"/></svg>',
+    shoulder: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3"/><path d="M4 17c0-4 3.5-6 8-6s8 2 8 6"/><path d="M4 17l-1-3M20 17l1-3"/></svg>',
+    abs: '<svg class="ico" viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="4"/><path d="M12 4v16M7 9.5h10M7 14.5h10"/></svg>',
+    arms: '<svg class="ico" viewBox="0 0 24 24"><path d="M6 17c0-4 2-6 5-6h3c2.5 0 4 1.5 4 4s-2 4-5 4H8a2 2 0 0 1-2-2z"/><path d="M8 11V7a2 2 0 0 1 4 0v2"/></svg>',
+    default: '<svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>'
+  };
+  var ICO_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  var ICO_PLAY = '<svg viewBox="0 0 16 16"><path d="M4 3l9 5-9 5V3z"/></svg>';
+  var ICO_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var ICO_SUN = '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+  var ICO_MOON = '<svg class="ico" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>';
+  var ICO_AUTO = '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>';
+  var ICO_VOL_ON = '<svg class="ico" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>';
+  var ICO_VOL_OFF = '<svg class="ico" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
+
+  function partIcon(id){ return PART_ICONS[id] || PART_ICONS.default; }
 
   /* ---------- 默认计划数据 ---------- */
   var DEFAULT_PARTS = [
@@ -635,7 +832,7 @@
   var prefs = loadJSON(KEY_PREFS, { theme: "auto", muted: false });
   if(!prefs || typeof prefs !== "object") prefs = { theme: "auto", muted: false };
 
-  var active = null;      // 正在进行的训练
+  var active = null;
   var audioCtx = null;
   var wakeLock = null;
   var toastTimer = null;
@@ -694,11 +891,18 @@
     var h = Math.floor(m/60), r = m%60;
     return r ? h+" 小时 "+r+" 分" : h+" 小时";
   }
+  function fmtDurShort(sec){
+    var m = Math.round(sec/60);
+    if(m < 60) return m + "m";
+    var h = Math.floor(m/60), r = m%60;
+    return r ? h+"h "+r+"m" : h+"h";
+  }
   function dateKey(d){
     function p(n){ return (n<10?"0":"")+n; }
     return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
   }
   var WEEK = ["周日","周一","周二","周三","周四","周五","周六"];
+  var WEEK_SHORT = ["一","二","三","四","五","六","日"];
   function fmtDate(key){
     var p = key.split("-"), d = new Date(+p[0], +p[1]-1, +p[2]);
     return (+p[1])+"月"+(+p[2])+"日 "+WEEK[d.getDay()];
@@ -714,13 +918,13 @@
     var root = document.documentElement;
     if(prefs.theme === "dark"){
       root.setAttribute("data-theme", "dark");
-      $("themeBtn").textContent = "深色";
+      $("themeBtn").innerHTML = ICO_MOON + "<span>深色</span>";
     } else if(prefs.theme === "light"){
       root.setAttribute("data-theme", "light");
-      $("themeBtn").textContent = "浅色";
+      $("themeBtn").innerHTML = ICO_SUN + "<span>浅色</span>";
     } else {
       root.removeAttribute("data-theme");
-      $("themeBtn").textContent = "自动主题";
+      $("themeBtn").innerHTML = ICO_AUTO + "<span>自动</span>";
     }
   }
   $("themeBtn").addEventListener("click", function(){
@@ -729,13 +933,13 @@
     prefs.theme = order[(idx + 1) % order.length];
     persistPrefs();
     applyTheme();
-    toast("已切换为：" + $("themeBtn").textContent);
+    toast("主题已切换为：" + (prefs.theme==="dark"?"深色":(prefs.theme==="light"?"浅色":"跟随系统")));
   });
 
   function applyMuteUI(){
     var b = $("muteBtn");
     b.setAttribute("aria-pressed", prefs.muted ? "true" : "false");
-    b.textContent = prefs.muted ? "提示音：关" : "提示音：开";
+    b.innerHTML = (prefs.muted ? ICO_VOL_OFF : ICO_VOL_ON) + "<span>" + (prefs.muted ? "静音" : "提示音") + "</span>";
   }
   $("muteBtn").addEventListener("click", function(){
     prefs.muted = !prefs.muted;
@@ -744,7 +948,7 @@
     toast(prefs.muted ? "已关闭休息结束提示音" : "已开启休息结束提示音");
   });
 
-  /* ---------- 恢复未完成训练提示 ---------- */
+  /* ---------- 恢复未完成训练 ---------- */
   function checkPendingWorkout(){
     var saved = loadJSON(KEY_ACTIVE, null);
     var banner = $("resumeBanner");
@@ -755,7 +959,7 @@
     var part = partById(saved.partId);
     var done = Array.isArray(saved.logs) ? saved.logs.length : 0;
     var elapsed = (saved.accumulatedMs || 0) + (saved.paused ? 0 : Math.max(0, Date.now() - (saved.startedAt || Date.now())));
-    $("resumeTitle").textContent = "上次的「" + part.name + "」还没结束";
+    $("resumeTitle").textContent = "上次的「" + part.name + "」尚未结束";
     $("resumeSub").textContent = "已完成 " + done + "/" + totalSets(part) + " 组 · 已计时 " + fmtDur(elapsed/1000);
     banner.classList.add("show");
   }
@@ -790,24 +994,54 @@
     toast("已放弃未完成的训练");
   });
 
-  /* ---------- 首页 / 本周统计 ---------- */
-  function weekRange(){
+  /* ---------- 首页仪表盘 + 7 天打卡轨道 ---------- */
+  function getWeekDays(){
     var now = new Date(); now.setHours(0,0,0,0);
-    var dow = (now.getDay()+6)%7;
+    var todayKey = dateKey(now);
+    var dow = (now.getDay()+6)%7; // 周一 = 0
     var mon = new Date(now); mon.setDate(now.getDate()-dow);
-    var sun = new Date(mon); sun.setDate(mon.getDate()+6);
-    return { from: dateKey(mon), to: dateKey(sun) };
+    var days = [];
+    for(var i=0;i<7;i++){
+      var d = new Date(mon); d.setDate(mon.getDate()+i);
+      var k = dateKey(d);
+      days.push({ key: k, label: WEEK_SHORT[i], isToday: k === todayKey });
+    }
+    return days;
   }
-  function renderWeek(){
-    var r = weekRange();
-    var wk = records.filter(function(x){ return x.date>=r.from && x.date<=r.to; });
+
+  function renderHeroDash(){
+    var days = getWeekDays();
+    var from = days[0].key, to = days[6].key;
+    var wk = records.filter(function(x){ return x.date>=from && x.date<=to; });
     var secs = wk.reduce(function(s,x){return s+x.durationSec;},0);
     var sets = wk.reduce(function(s,x){return s+x.doneSets;},0);
-    $("weekStrip").innerHTML =
-      '<div class="stat"><div class="num">'+wk.length+'</div><div class="lab">本周训练（次）</div></div>'+
-      '<div class="stat"><div class="num">'+(secs?fmtDur(secs):"0 分钟")+'</div><div class="lab">本周总时长</div></div>'+
-      '<div class="stat"><div class="num">'+sets+'</div><div class="lab">本周完成（组）</div></div>';
+    var vol  = wk.reduce(function(s,x){return s+calcVolume(x.logs);},0);
+    var trainedSet = {};
+    wk.forEach(function(x){ trainedSet[x.date] = true; });
+    var trainedDays = Object.keys(trainedSet).length;
+
+    var pillText = vol > 0
+      ? "本周容量 " + fmtNum(vol) + " kg"
+      : (trainedDays > 0 ? "本周已打卡 " + trainedDays + " 天" : "本周待开练");
+
+    var daysHtml = days.map(function(d){
+      var isDone = !!trainedSet[d.key];
+      var cls = "wday" + (d.isToday ? " today" : "") + (isDone ? " done" : "");
+      return '<div class="'+cls+'">'+
+        '<span class="wday-lab">'+d.label+'</span>'+
+        '<span class="wday-dot">'+(isDone ? ICO_CHECK : '')+'</span></div>';
+    }).join("");
+
+    $("heroDash").innerHTML =
+      '<div class="hero-top"><span class="hero-label">本周训练概览</span><span class="hero-pill">'+esc(pillText)+'</span></div>'+
+      '<div class="hero-stats">'+
+        '<div class="hero-stat"><div class="num accent">'+wk.length+'</div><div class="lab">训练次数</div></div>'+
+        '<div class="hero-stat"><div class="num">'+(secs?fmtDurShort(secs):"0m")+'</div><div class="lab">累计时长</div></div>'+
+        '<div class="hero-stat"><div class="num">'+sets+'</div><div class="lab">完成组数</div></div>'+
+      '</div>'+
+      '<div class="week-days" aria-label="本周打卡状态">'+daysHtml+'</div>';
   }
+
   function lastDoneDate(partId){
     var list = records.filter(function(x){return x.partId===partId;})
                       .sort(function(a,b){return b.date<a.date?-1:(b.date>a.date?1:0);});
@@ -824,18 +1058,19 @@
   }
   function renderParts(){
     var recId = recommendedPartId();
+    $("splitCountSub").textContent = PARTS.length + " 个分化部位";
     $("partCards").innerHTML = PARTS.map(function(p,i){
       var lastD = lastDoneDate(p.id);
-      var lastTxt = lastD ? "上次："+fmtDate(lastD) : "还没练过";
+      var lastTxt = lastD ? "上次 " + fmtDate(lastD) : "尚未开始";
       var isRec = recId && p.id === recId;
       var wideCls = (PARTS.length % 2 === 1 && i === PARTS.length - 1) ? " wide" : "";
       return '<button class="part-card'+wideCls+(isRec?' recommended':'')+'" data-start="'+esc(p.id)+'" aria-label="开始'+esc(p.name)+'">'+
-        '<span class="part-char">'+esc(p.char)+'</span>'+
+        '<span class="part-ico">'+partIcon(p.id)+'</span>'+
         '<span class="part-main"><span class="part-name-row"><span class="part-name">'+esc(p.name)+'</span>'+
         (isRec?'<span class="badge">建议今天练</span>':'')+'</span>'+
         '<span class="part-sub" style="display:block">'+esc(p.sub)+'</span>'+
-        '<span class="part-meta" style="display:block">'+p.exercises.length+' 个动作 · 共 '+totalSets(p)+' 组 · '+lastTxt+'</span></span>'+
-        '<span class="start-pill">开始</span></button>';
+        '<span class="part-meta" style="display:block">'+p.exercises.length+' 动作 · '+totalSets(p)+' 组 · '+lastTxt+'</span></span>'+
+        '<span class="start-pill">'+ICO_PLAY+'开始</span></button>';
     }).join("");
     var btns = $("partCards").querySelectorAll("[data-start]");
     for(var i=0;i<btns.length;i++){
@@ -885,27 +1120,27 @@
     $("toggleEditPlanBtn").textContent = editingPlan ? "完成编辑" : "编辑计划";
     $("toggleEditPlanBtn").classList.toggle("primary", editingPlan);
     $("resetPlanBtn").style.display = editingPlan ? "" : "none";
-    $("planHint").textContent = editingPlan ? "可修改、删除或新增任意动作，改动自动保存" : "点部位可展开查看动作与上次重量";
+    $("planHint").textContent = editingPlan ? "修改、删除或新增动作，改动自动保存" : "点开部位查看动作与上次重量";
 
     $("planList").innerHTML = PARTS.map(function(p,idx){
       var rows = p.exercises.map(function(e, exIdx){
         var lastW = savedWeights[weightKey(p.id, e.name)];
-        var wHint = lastW != null ? "上次 " + lastW + " kg" : "";
         var right = editingPlan
           ? '<span class="ex-edit-btns"><button data-ed-part="'+esc(p.id)+'" data-ed-idx="'+exIdx+'">改</button><button class="danger" data-del-part="'+esc(p.id)+'" data-del-idx="'+exIdx+'">删</button></span>'
           : '<span class="t">'+esc(e.target)+'</span>';
-        return '<div class="ex-row"><span>'+esc(e.name)+
+        return '<div class="ex-row"><span><span class="ex-title">'+esc(e.name)+'</span>'+
           (e.note?'<span class="note">'+esc(e.note)+'</span>':'')+
-          (!editingPlan && wHint?'<span class="note">'+esc(wHint)+'</span>':'')+
+          (!editingPlan && lastW != null ? '<span class="w-tag">上次 '+esc(lastW)+' kg</span>' : '')+
           (editingPlan?'<span class="note">'+esc(e.target)+'</span>':'')+
           '</span>'+right+'</div>';
       }).join("");
       var addRow = editingPlan
         ? '<div class="plan-add-row"><button data-add-part="'+esc(p.id)+'">＋ 给「'+esc(p.name)+'」添加动作</button></div>'
         : '';
-      return '<details class="part-plan"'+(editingPlan || idx===0 ? " open" : "")+'><summary><span>'+esc(p.name)+
-        ' <span style="color:var(--muted);font-size:13px;font-weight:600">'+esc(p.sub)+'</span></span>'+
-        '<span class="sum-right"><span class="meta">'+p.exercises.length+' 个动作 · '+totalSets(p)+' 组</span><span class="chev">▾</span></span></summary>'+
+      return '<details class="part-plan"'+(editingPlan || idx===0 ? " open" : "")+'><summary>'+
+        '<span class="plan-sum-left"><span class="plan-sum-ico">'+partIcon(p.id)+'</span>'+
+        '<span><span class="plan-sum-name">'+esc(p.name)+'</span><span class="plan-sum-sub">'+esc(p.sub)+'</span></span></span>'+
+        '<span class="sum-right"><span class="meta">'+p.exercises.length+' 动作 · '+totalSets(p)+' 组</span><span class="chev">'+ICO_CHEV+'</span></span></summary>'+
         rows + addRow + '</details>';
     }).join("");
 
@@ -945,7 +1180,7 @@
   $("resetPlanBtn").addEventListener("click", function(){
     showSheet(
       '<h2>恢复默认训练计划？</h2>'+
-      '<p>会还原 5 个部位的默认动作列表，但不会删除你已经保存的训练记录和历史重量。</p>'+
+      '<p>会还原 5 个部位的默认动作列表，不会删除你已保存的训练记录和历史重量。</p>'+
       '<div class="btn-row"><button class="btn danger" id="confirmResetPlan">确认恢复</button>'+
       '<button class="btn" id="cancelResetPlan">取消</button></div>'
     );
@@ -960,7 +1195,16 @@
     });
   });
 
-  /* ---------- 记录页 ---------- */
+  /* ---------- 记录页（概览 + 弹窗式补录/备份） ---------- */
+  function renderRecordSummary(){
+    var totalSec = records.reduce(function(s,r){ return s + (r.durationSec||0); }, 0);
+    var totalVol = records.reduce(function(s,r){ return s + calcVolume(r.logs); }, 0);
+    $("recSummary").innerHTML =
+      '<div><div class="num">'+records.length+'</div><div class="lab">累计训练（次）</div></div>'+
+      '<div><div class="num">'+(totalSec ? fmtDurShort(totalSec) : "0m")+'</div><div class="lab">累计时长</div></div>'+
+      '<div><div class="num">'+(totalVol ? fmtNum(totalVol) : "0")+'</div><div class="lab">累计容量（kg）</div></div>';
+  }
+
   function renderRecordFilters(){
     var bar = $("recordFilterBar");
     if(!records.length){ bar.innerHTML = ""; return; }
@@ -1024,17 +1268,20 @@
   }
 
   function renderRecords(){
+    renderRecordSummary();
     renderRecordFilters();
     var list = records.filter(function(r){ return recordFilter === "all" || r.partId === recordFilter; })
                       .sort(function(a,b){ return b.date<a.date?-1:(b.date>a.date?1:0); });
     if(!list.length){
-      $("recordList").innerHTML = '<div class="empty">还没有记录，练完一次就会自动保存在这里。</div>';
+      $("recordList").innerHTML = '<div class="empty">还没有训练记录<br>去「训练」页开练一次，或点上方「补录训练」添加历史记录。</div>';
     } else {
       $("recordList").innerHTML = list.map(function(r){
         var vol = calcVolume(r.logs);
-        return '<details class="rec-card"><summary><div><div class="rec-title">'+fmtDate(r.date)+' · '+esc(r.partName)+'</div>'+
-          '<div class="rec-sub">完成 '+r.doneSets+'/'+r.totalSets+' 组'+(vol?' · 容量 '+fmtNum(vol)+' kg':'')+(r.note?' · '+esc(r.note):'')+'</div></div>'+
-          '<span class="sum-right"><span class="rec-dur">'+fmtDur(r.durationSec)+'</span><span class="chev">▾</span></span></summary>'+
+        return '<details class="rec-card"><summary>'+
+          '<span class="rec-left"><span class="rec-ico">'+partIcon(r.partId)+'</span>'+
+          '<span><span class="rec-title">'+fmtDate(r.date)+' · '+esc(r.partName)+'</span>'+
+          '<span class="rec-sub" style="display:block">完成 '+r.doneSets+'/'+r.totalSets+' 组'+(vol?' · '+fmtNum(vol)+' kg':'')+(r.note?' · '+esc(r.note):'')+'</span></span></span>'+
+          '<span class="sum-right"><span class="rec-dur">'+fmtDurShort(r.durationSec)+'</span><span class="chev">'+ICO_CHEV+'</span></span></summary>'+
           '<div class="rec-body">'+formatLogsHTML(r.logs)+
           '<div class="rec-actions"><span class="rec-vol">'+(vol ? '总容量：' + fmtNum(vol) + ' kg' : '')+'</span>'+
           '<button class="rec-del" data-del="'+esc(r.id)+'">删除记录</button></div></div></details>';
@@ -1049,18 +1296,87 @@
     }
   }
 
-  function renderBackfillOptions(){
-    $("bfPart").innerHTML = PARTS.map(function(p){
-      return '<option value="'+esc(p.id)+'">'+esc(p.name)+" · "+totalSets(p)+' 组</option>';
+  function openBackfillSheet(){
+    var opts = PARTS.map(function(p){
+      return '<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+totalSets(p)+' 组</option>';
     }).join("");
+    showSheet(
+      '<h2>补录一次训练</h2>'+
+      '<p>忘记开计时也没关系，手动记一笔就能同步到本周打卡。</p>'+
+      '<div class="form-grid">'+
+        '<label>日期<input type="date" id="bfDate" value="'+dateKey(new Date())+'"></label>'+
+        '<label>部位<select id="bfPart">'+opts+'</select></label>'+
+        '<label>时长（分钟）<input type="number" id="bfMinutes" inputmode="numeric" min="1" placeholder="例如 60"></label>'+
+        '<label>完成组数<input type="number" id="bfSets" inputmode="numeric" min="0" placeholder="留空＝全部完成"></label>'+
+      '</div>'+
+      '<div class="btn-row"><button class="btn primary" id="bfAdd">保存记录</button><button class="btn" id="bfCancel">取消</button></div>'
+    );
+    $("bfCancel").addEventListener("click", hideSheet);
+    $("bfAdd").addEventListener("click", function(){
+      var part = partById($("bfPart").value);
+      var mins = parseFloat($("bfMinutes").value);
+      var date = $("bfDate").value || dateKey(new Date());
+      if(!part || isNaN(mins) || mins<=0){ toast("请填写时长（分钟）"); return; }
+      var total = totalSets(part);
+      var setsRaw = $("bfSets").value;
+      var done = setsRaw==="" ? total : Math.max(0, Math.min(total, parseInt(setsRaw,10)||0));
+      records.push({
+        id: date+"-"+part.id+"-"+Date.now(), date: date, partId: part.id, partName: part.name,
+        durationSec: Math.round(mins*60), doneSets: done, totalSets: total, note: "补录", logs: []
+      });
+      persistRecords();
+      hideSheet();
+      renderAllHome();
+      toast("已补录 "+fmtDate(date)+" 的"+part.name);
+    });
   }
 
+  function openBackupSheet(){
+    showSheet(
+      '<h2>数据备份与恢复</h2>'+
+      '<p>你的记录、常用重量与自定义计划均自动保存在当前浏览器中。换手机或清理缓存前，建议导出 JSON 备份文件。</p>'+
+      '<div class="btn-row"><button class="btn primary" id="exportBtn">导出备份文件</button></div>'+
+      '<div class="btn-row"><button class="btn" id="importBtn">导入备份恢复</button><button class="btn" id="copyBtn">复制文字摘要</button></div>'
+    );
+    $("exportBtn").addEventListener("click", function(){
+      var payload = JSON.stringify({
+        app:"健身空间网页版", version: 3, exportedAt:new Date().toISOString(),
+        records:records, weights:savedWeights, plan:PARTS
+      }, null, 2);
+      var blob = new Blob([payload], {type:"application/json"});
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "健身记录备份-"+dateKey(new Date())+".json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+      hideSheet();
+      toast("备份已导出，存到手机文件即可");
+    });
+    $("importBtn").addEventListener("click", function(){
+      hideSheet();
+      $("importFile").click();
+    });
+    $("copyBtn").addEventListener("click", function(){
+      var lines = records.slice().sort(function(a,b){return a.date<b.date?-1:(a.date>b.date?1:0);}).map(function(r){
+        var vol = calcVolume(r.logs);
+        return fmtDate(r.date)+" "+r.partName+"："+fmtDur(r.durationSec)+"，完成 "+r.doneSets+"/"+r.totalSets+" 组"+(vol?"，容量 "+fmtNum(vol)+" kg":"");
+      });
+      var text = "健身记录\n" + (lines.length ? lines.join("\n") : "暂无记录");
+      function done(){ hideSheet(); toast("记录摘要已复制"); }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done).catch(function(){ fallbackCopy(text); done(); });
+      } else { fallbackCopy(text); done(); }
+    });
+  }
+
+  $("openBackfillBtn").addEventListener("click", openBackfillSheet);
+  $("openBackupBtn").addEventListener("click", openBackupSheet);
+
   function renderAllHome(){
-    renderWeek();
+    renderHeroDash();
     renderParts();
     renderPlan();
     renderRecords();
-    renderBackfillOptions();
   }
 
   /* ---------- 训练流程 ---------- */
@@ -1094,11 +1410,12 @@
 
   function enterWorkoutUI(){
     var part = active.part;
+    document.body.classList.add("in-workout");
     $("homeChrome").style.display = "none";
     ["view-train","view-plan","view-records"].forEach(function(id){ $(id).classList.remove("active"); });
     $("workout").classList.add("active");
     $("completeBar").classList.add("active");
-    $("pageTitle").textContent = part.name + " · 练起来";
+    $("pageTitle").textContent = part.name + " · 训练中";
     $("woPart").textContent = part.name + "（" + part.sub + "）";
     applyMuteUI();
     setRestPreset(active.restSec, true);
@@ -1147,7 +1464,7 @@
     var done = active.logs.length, total = totalSets(part);
     var vol = calcVolume(active.logs);
     $("woProgressLab").textContent =
-      "第 "+(active.exIdx+1)+"/"+part.exercises.length+" 个动作 · "+
+      "动作 "+(active.exIdx+1)+"/"+part.exercises.length+" · "+
       setLabel(ex, active.setIdx)+" · 已完成 "+done+"/"+total+" 组" +
       (vol ? " · 容量 " + fmtNum(vol) + " kg" : "");
     $("woBar").style.width = (total ? Math.round(done/total*100) : 0) + "%";
@@ -1228,7 +1545,7 @@
     active.restDone = false;
     var ex = currentEx();
     $("restNext").textContent = "下一组：" + ex.name + " · " + setLabel(ex, active.setIdx);
-    $("restBar").style.width = "100%";
+    $("restArc").style.strokeDashoffset = "0";
     $("restBox").classList.add("active");
     persistActive();
     tick();
@@ -1307,15 +1624,18 @@
       } else {
         $("restTime").textContent = fmtClock(left);
         var totalMs = Math.max(1000, (active.restTotalSec || active.restSec || 90) * 1000);
-        var pct = Math.max(0, Math.min(100, (leftMs / totalMs) * 100));
-        $("restBar").style.width = pct.toFixed(1) + "%";
+        var ratio = Math.max(0, Math.min(1, leftMs / totalMs));
+        $("restArc").style.strokeDashoffset = (RING_CIRC * (1 - ratio)).toFixed(2);
       }
     }
   }
   setInterval(tick, 250);
 
   /* ---------- 结束 / 保存 ---------- */
-  function showSheet(html){ $("sheet").innerHTML = html; $("overlay").classList.add("active"); }
+  function showSheet(html){
+    $("sheet").innerHTML = '<div class="sheet-handle"></div>' + html;
+    $("overlay").classList.add("active");
+  }
   function hideSheet(){ $("overlay").classList.remove("active"); }
 
   function showFinish(allDone){
@@ -1323,10 +1643,10 @@
     var dur = fmtDur(elapsedSec());
     var vol = calcVolume(active.logs);
     showSheet(
-      "<h2>"+(allDone ? "全部练完，漂亮！" : "结束这次训练？")+"</h2>"+
+      "<h2>"+(allDone ? "全部练完，状态拉满！" : "结束这次训练？")+"</h2>"+
       '<p><span class="big">'+dur+'</span><br>'+
       esc(active.part.name)+" · 完成 "+done+"/"+total+" 组"+(vol ? " · 总容量 "+fmtNum(vol)+" kg" : "")+"</p>"+
-      "<p>保存后会自动存到本机浏览器的「记录」里，点击记录可查看本次每组重量与次数。</p>"+
+      "<p>保存后会自动记录到「记录」页，并点亮今天的本周打卡圆点。</p>"+
       '<div class="btn-row"><button class="btn primary" id="saveFinish">保存并结束</button></div>'+
       '<div class="btn-row"><button class="btn" id="keepGoing">继续练</button>'+
       '<button class="btn danger" id="discardFinish">放弃本次</button></div>'
@@ -1334,7 +1654,7 @@
     $("saveFinish").addEventListener("click", saveFinish);
     $("keepGoing").addEventListener("click", hideSheet);
     $("discardFinish").addEventListener("click", function(){
-      hideSheet(); endWorkoutUI(); toast("本次训练已放弃，没有保存");
+      hideSheet(); endWorkoutUI(); toast("本次训练已放弃");
     });
   }
   function saveFinish(){
@@ -1353,10 +1673,11 @@
     });
     persistRecords();
     hideSheet(); endWorkoutUI(); renderAllHome(); switchView("records");
-    toast("已自动保存到本地记录");
+    toast("已保存，今天打卡成功！");
   }
   function endWorkoutUI(){
     active = null; persistActive(); releaseWakeLock(); stopRest();
+    document.body.classList.remove("in-workout");
     $("workout").classList.remove("active");
     $("completeBar").classList.remove("active");
     $("homeChrome").style.display = "";
@@ -1408,43 +1729,7 @@
   });
   $("overlay").addEventListener("click", function(e){ if(e.target===this) hideSheet(); });
 
-  /* ---------- 补录 / 备份 ---------- */
-  $("bfDate").value = dateKey(new Date());
-  $("bfAdd").addEventListener("click", function(){
-    var part = partById($("bfPart").value);
-    var mins = parseFloat($("bfMinutes").value);
-    var date = $("bfDate").value || dateKey(new Date());
-    if(!part || isNaN(mins) || mins<=0){ toast("填一下时长（分钟）再保存"); return; }
-    var total = totalSets(part);
-    var setsRaw = $("bfSets").value;
-    var done = setsRaw==="" ? total : Math.max(0, Math.min(total, parseInt(setsRaw,10)||0));
-    records.push({
-      id: date+"-"+part.id+"-"+Date.now(), date: date, partId: part.id, partName: part.name,
-      durationSec: Math.round(mins*60), doneSets: done, totalSets: total, note: "补录", logs: []
-    });
-    persistRecords();
-    $("bfMinutes").value = ""; $("bfSets").value = "";
-    renderAllHome(); toast("已补录 "+fmtDate(date)+" 的"+part.name);
-  });
-
-  $("exportBtn").addEventListener("click", function(){
-    var payload = JSON.stringify({
-      app:"健身空间网页版",
-      version: 3,
-      exportedAt:new Date().toISOString(),
-      records:records,
-      weights:savedWeights,
-      plan:PARTS
-    }, null, 2);
-    var blob = new Blob([payload], {type:"application/json"});
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "健身记录备份-"+dateKey(new Date())+".json";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
-    toast("备份已导出，存到手机文件里");
-  });
-  $("importBtn").addEventListener("click", function(){ $("importFile").click(); });
+  /* ---------- 导入备份处理 ---------- */
   $("importFile").addEventListener("change", function(){
     var file = this.files && this.files[0]; this.value = "";
     if(!file) return;
@@ -1513,17 +1798,7 @@
     };
     reader.readAsText(file);
   });
-  $("copyBtn").addEventListener("click", function(){
-    var lines = records.slice().sort(function(a,b){return a.date<b.date?-1:(a.date>b.date?1:0);}).map(function(r){
-      var vol = calcVolume(r.logs);
-      return fmtDate(r.date)+" "+r.partName+"："+fmtDur(r.durationSec)+"，完成 "+r.doneSets+"/"+r.totalSets+" 组"+(vol?"，容量 "+fmtNum(vol)+" kg":"");
-    });
-    var text = "健身记录\n" + (lines.length ? lines.join("\n") : "暂无记录");
-    function done(){ toast("记录摘要已复制"); }
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done).catch(function(){ fallbackCopy(text); done(); });
-    } else { fallbackCopy(text); done(); }
-  });
+
   function fallbackCopy(text){
     var ta = document.createElement("textarea");
     ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
@@ -1534,16 +1809,18 @@
 
   /* ---------- 页签 ---------- */
   function switchView(name){
-    var tabs = document.querySelectorAll(".tabs [data-view]");
+    var tabs = document.querySelectorAll(".nav-bar [data-view]");
     for(var i=0;i<tabs.length;i++){
       tabs[i].setAttribute("aria-selected", tabs[i].getAttribute("data-view")===name ? "true" : "false");
     }
     ["train","plan","records"].forEach(function(v){
       $("view-"+v).classList.toggle("active", v===name);
     });
+    var titles = { train:"今天练哪一块？", plan:"我的训练计划", records:"训练记录" };
+    $("pageTitle").textContent = titles[name] || "健身空间";
     window.scrollTo(0,0);
   }
-  document.querySelector(".tabs").addEventListener("click", function(e){
+  document.querySelector(".nav-bar").addEventListener("click", function(e){
     var b = e.target.closest("[data-view]"); if(!b) return;
     switchView(b.getAttribute("data-view"));
   });
@@ -1560,11 +1837,12 @@
   applyMuteUI();
   if(!storageAvailable){
     var notice = $("storageNotice");
+    notice.style.display = "";
     notice.classList.add("warn");
     notice.textContent = "当前浏览器处于无痕/受限模式，无法自动保存记录；关闭页面前请先导出备份。";
   }
   var now = new Date();
-  $("dateLine").textContent = (now.getMonth()+1)+"月"+now.getDate()+"日 "+WEEK[now.getDay()]+" · 健身三分化";
+  $("dateLine").textContent = (now.getMonth()+1)+"月"+now.getDate()+"日 "+WEEK[now.getDay()]+" · 健身空间";
   checkPendingWorkout();
   renderAllHome();
 })();
