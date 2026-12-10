@@ -852,12 +852,14 @@
   var KEY_PREFS   = "fitness_space_prefs_v1";
   var RING_CIRC   = 389.56; // 2 * PI * 62
 
-  /* ---------- 3D 肌肉高亮部位图标 ---------- */
+  /* ---------- 3D 肌肉高亮部位图标（支持自定义部位自动智能匹配） ---------- */
   var PART_IMAGES = {
     chest: "./assets/chest.jpg",
     back: "./assets/back.jpg",
     shoulder: "./assets/shoulder.jpg",
-    arms: "./assets/arms.jpg"
+    arms: "./assets/arms.jpg",
+    legs: "./assets/legs.jpg",
+    cardio: "./assets/cardio.jpg"
   };
   var PART_FALLBACK_SVG = '<svg class="ico" viewBox="0 0 28 28" style="color:var(--lime)"><path d="M3 14h22"/><rect x="6" y="7" width="3.2" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="18.8" y="7" width="3.2" height="14" rx="1.2" fill="currentColor" stroke="none"/></svg>';
   var ICO_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
@@ -869,8 +871,22 @@
   var ICO_VOL_ON = '<svg class="ico" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>';
   var ICO_VOL_OFF = '<svg class="ico" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
 
-  function partIcon(id, char){
-    var src = PART_IMAGES[id];
+  function resolvePartKey(id, name){
+    var key = String(id || "");
+    if(PART_IMAGES[key]) return key;
+    var s = (key + " " + String(name || "")).toLowerCase();
+    if(/有氧|跑步|燃脂|心肺|单车|游泳|跳绳|爬坡|hiit|cardio|run/.test(s)) return "cardio";
+    if(/腿|臀|下肢|深蹲|leg|lower/.test(s)) return "legs";
+    if(/胸|推日|chest|push/.test(s)) return "chest";
+    if(/背|拉日|back|pull/.test(s)) return "back";
+    if(/肩|三角|shoulder|delt/.test(s)) return "shoulder";
+    if(/臂|二头|三头|arm/.test(s)) return "arms";
+    return "";
+  }
+
+  function partIcon(id, char, name){
+    var key = resolvePartKey(id, name);
+    var src = key ? PART_IMAGES[key] : "";
     if(src) return '<img class="part-img" src="'+src+'" alt="" loading="lazy" decoding="async">';
     if(char) return '<span class="part-char-fallback">'+esc(char)+'</span>';
     return PART_FALLBACK_SVG;
@@ -947,6 +963,14 @@
       {name:"健腹轮", sets:3, reps:12, note:"保持骨盆后倾，不塌腰"},
       {name:"平板支撑", sets:3, reps:null, note:"每组 60 秒，核心收紧"},
       {name:"俄罗斯转体", sets:3, reps:20, note:"控制节奏，刺激腹斜肌"}
+    ]},
+    { cat:"cardio", label:"有氧", items:[
+      {name:"跑步机爬坡快走", sets:1, reps:null, note:"坡度 12 · 速度 4.5～5.0，30 分钟"},
+      {name:"跑步机间歇跑", sets:4, reps:null, note:"2 分钟慢跑 + 3 分钟快走"},
+      {name:"椭圆机有氧", sets:1, reps:null, note:"护膝燃脂，保持心率 130-150"},
+      {name:"划船机", sets:3, reps:null, note:"每组 500 米或 5 分钟，全身燃脂"},
+      {name:"动感单车", sets:1, reps:null, note:"中高阻力骑行 25～30 分钟"},
+      {name:"跳绳 HIIT", sets:6, reps:null, note:"跳 1 分钟 + 休 30 秒"}
     ]}
   ];
 
@@ -971,12 +995,24 @@
       { name:"手腕与肘关节环绕", cue:"20 秒 · 润滑前臂与肘部肌腱" },
       { name:"轻重量绳索弯举 + 下压", cue:"各 15 次 · 让二头/三头快速充血预热" }
     ],
+    legs: [
+      { name:"髋关节绕环 + 弓步转体", cue:"每侧 10 次 · 打开髋屈肌与踝关节活动度" },
+      { name:"自重深蹲 + 臀桥激活", cue:"各 15 次 · 唤醒股四头肌与臀大肌" },
+      { name:"空杆或轻重量深蹲预热", cue:"1 组 × 12 次 · 找准站距与重心再加片" }
+    ],
+    cardio: [
+      { name:"踝膝关节环绕 + 动态高抬腿", cue:"1 分钟 · 润滑下肢关节，避免起步拉伤" },
+      { name:"低速慢走 / 轻踩热身", cue:"3 分钟 · 循序渐进拉升心率进入燃脂区间" }
+    ],
     default: [
       { name:"全身动态关节活动", cue:"2 分钟 · 提升体温与心率，活动核心关节" },
       { name:"目标部位轻重量预热组", cue:"1～2 组 × 15 次 · 熟悉动作轨迹再上正式重量" }
     ]
   };
-  function warmupFor(partId){ return WARMUPS[partId] || WARMUPS.default; }
+  function warmupFor(partId, partName){
+    var key = resolvePartKey(partId, partName);
+    return WARMUPS[key] || WARMUPS[partId] || WARMUPS.default;
+  }
 
   /* ---------- 默认计划数据 ---------- */
   var DEFAULT_PARTS = [
@@ -1430,7 +1466,7 @@
       var status = recoveryStatus(p.id, recId);
       var wideCls = (PARTS.length % 2 === 1 && i === PARTS.length - 1) ? " wide" : "";
       return '<button class="part-card'+wideCls+(isRec?' recommended':'')+'" data-start="'+esc(p.id)+'" aria-label="开始'+esc(p.name)+'">'+
-        '<span class="part-ico">'+partIcon(p.id, p.char)+'</span>'+
+        '<span class="part-ico">'+partIcon(p.id, p.char, p.name)+'</span>'+
         '<span class="part-main"><span class="part-name-row"><span class="part-name">'+esc(p.name)+'</span>'+
         (status?'<span class="'+status.cls+'">'+esc(status.text)+'</span>':'')+'</span>'+
         '<span class="part-sub" style="display:block">'+esc(p.sub)+'</span>'+
@@ -1652,7 +1688,7 @@
           (PARTS.length > 1 ? '<button class="del-part" data-rm-part="'+esc(p.id)+'">删除部位</button>' : '')+'</div>'
         : '';
       return '<details class="part-plan"'+(editingPlan || idx===0 ? " open" : "")+'><summary>'+
-        '<span class="plan-sum-left"><span class="plan-sum-ico">'+partIcon(p.id, p.char)+'</span>'+
+        '<span class="plan-sum-left"><span class="plan-sum-ico">'+partIcon(p.id, p.char, p.name)+'</span>'+
         '<span><span class="plan-sum-name">'+esc(p.name)+'</span><span class="plan-sum-sub">'+esc(p.sub)+'</span></span></span>'+
         '<span class="sum-right"><span class="meta">'+p.exercises.length+' 动作 · '+totalSets(p)+' 组</span><span class="chev">'+ICO_CHEV+'</span></span></summary>'+
         rows + addRow + '</details>';
@@ -1717,7 +1753,8 @@
     else if(/背|back/i.test(clean)) id = "back";
     else if(/肩|shoulder|delt/i.test(clean)) id = "shoulder";
     else if(/臂|二头|三头|arm/i.test(clean)) id = "arms";
-    else if(/腿|臀|leg/i.test(clean)) id = "legs";
+    else if(/有氧|跑步|燃脂|心肺|单车|hiit|cardio|run/i.test(clean)) id = "cardio";
+    else if(/腿|臀|下肢|leg/i.test(clean)) id = "legs";
     else if(/推|push/i.test(clean)) id = "push";
     else if(/拉|pull/i.test(clean)) id = "pull";
     var ch = clean.replace(/^Day\s*\d+\s*/i, "").slice(0, 1) || "练";
@@ -2179,7 +2216,7 @@
         var pObj = partById(r.partId);
         var pChar = pObj ? pObj.char : (r.partName ? r.partName.slice(0,1) : "");
         return '<details class="rec-card"><summary>'+
-          '<span class="rec-left"><span class="rec-ico">'+partIcon(r.partId, pChar)+'</span>'+
+          '<span class="rec-left"><span class="rec-ico">'+partIcon(r.partId, pChar, r.partName)+'</span>'+
           '<span><span class="rec-title">'+fmtDate(r.date)+' · '+esc(r.partName)+'</span>'+
           '<span class="rec-sub" style="display:block">完成 '+r.doneSets+'/'+r.totalSets+' 组'+(vol?' · '+fmtNum(vol)+' kg':'')+(r.note?' · '+esc(r.note):'')+'</span></span></span>'+
           '<span class="sum-right"><span class="rec-dur">'+fmtDurShort(r.durationSec)+'</span><span class="chev">'+ICO_CHEV+'</span></span></summary>'+
@@ -2474,7 +2511,7 @@
     $("pauseBtn").textContent = active.paused ? "继续" : "暂停";
 
     if(isWarmup){
-      var items = warmupFor(part.id);
+      var items = warmupFor(part.id, part.name);
       var checkedCnt = active.warmupChecks.length;
       $("pageTitle").textContent = part.name + " · 热身中";
       $("woProgressLab").textContent = "阶段 1/2 · 训前热身（已勾 " + checkedCnt + "/" + items.length + " 项）";

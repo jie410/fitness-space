@@ -1,4 +1,4 @@
-const CACHE_NAME = "fitness-space-v13";
+const CACHE_NAME = "fitness-space-v14";
 const ASSETS = [
   "./",
   "./index.html",
@@ -9,7 +9,9 @@ const ASSETS = [
   "./assets/chest.jpg",
   "./assets/back.jpg",
   "./assets/shoulder.jpg",
-  "./assets/arms.jpg"
+  "./assets/arms.jpg",
+  "./assets/legs.jpg",
+  "./assets/cardio.jpg"
 ];
 
 self.addEventListener("install", (event) => {
