@@ -647,6 +647,40 @@
     max-width:90vw; text-align:center; border:1px solid rgba(255,255,255,.12);
   }
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  /* iOS-style In-App Top Floating Notification Banner (no lock screen / no system perm) */
+  .app-banner{
+    position:fixed; left:50%; top:calc(10px + env(safe-area-inset-top, 0px)); z-index:90;
+    width:min(94vw, 420px);
+    transform:translateX(-50%) translateY(-140%);
+    opacity:0; pointer-events:none;
+    transition:transform .36s cubic-bezier(.22,1,.36,1), opacity .24s ease;
+    background:rgba(20, 26, 23, .94); color:#F2F7F4;
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    border:1px solid rgba(200,241,105,.32);
+    border-radius:20px; padding:11px 14px;
+    box-shadow:0 12px 32px rgba(0,0,0,.38);
+    display:flex; align-items:center; gap:11px;
+    cursor:pointer;
+  }
+  .app-banner.show{
+    transform:translateX(-50%) translateY(0);
+    opacity:1; pointer-events:auto;
+  }
+  .app-banner.warn{border-color:rgba(255,209,102,.48)}
+  .app-banner-ico{
+    flex:0 0 36px; width:36px; height:36px; border-radius:10px;
+    background:#0D1210; color:var(--lime);
+    display:grid; place-items:center;
+    border:1px solid rgba(200,241,105,.28);
+  }
+  .app-banner.warn .app-banner-ico{color:#FFD166; border-color:rgba(255,209,102,.35)}
+  .app-banner-ico svg{width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
+  .app-banner-body{flex:1; min-width:0}
+  .app-banner-top{display:flex; justify-content:space-between; align-items:baseline; gap:8px}
+  .app-banner-title{font-size:14px; font-weight:800; color:#F2F7F4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .app-banner-time{font-size:11px; color:#8EA095; flex:0 0 auto; font-weight:600}
+  .app-banner-msg{font-size:13px; color:#C4D4CA; margin-top:2px; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
   @media (prefers-reduced-motion: reduce){*{transition:none!important; scroll-behavior:auto!important}}
 </style>
 </head>
@@ -840,6 +874,18 @@
   <div class="sheet" role="dialog" aria-modal="true" id="sheet"></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="app-banner" id="appBanner" role="alert" aria-live="assertive">
+  <div class="app-banner-ico" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>
+  </div>
+  <div class="app-banner-body">
+    <div class="app-banner-top">
+      <span class="app-banner-title" id="bannerTitle">健身空间</span>
+      <span class="app-banner-time">刚刚</span>
+    </div>
+    <div class="app-banner-msg" id="bannerMsg"></div>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -1208,6 +1254,7 @@
   var audioCtx = null;
   var wakeLock = null;
   var toastTimer = null;
+  var bannerTimer = null;
   var editingPlan = false;
   var recordFilter = "all";
   var selectedTrendEx = "";
@@ -1289,6 +1336,31 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
   }
+  function hideBanner(){
+    $("appBanner").classList.remove("show");
+    clearTimeout(bannerTimer);
+  }
+  function showBanner(title, msg, tone){
+    var b = $("appBanner");
+    $("bannerTitle").textContent = title || "健身空间";
+    $("bannerMsg").textContent = msg || "";
+    b.classList.toggle("warn", tone === "warn");
+    b.classList.remove("show");
+    void b.offsetWidth;
+    b.classList.add("show");
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(hideBanner, 4200);
+  }
+  $("appBanner").addEventListener("click", hideBanner);
+  (function(){
+    var startY = 0;
+    $("appBanner").addEventListener("touchstart", function(e){
+      if(e.touches && e.touches[0]) startY = e.touches[0].clientY;
+    }, { passive: true });
+    $("appBanner").addEventListener("touchend", function(e){
+      if(e.changedTouches && e.changedTouches[0] && startY - e.changedTouches[0].clientY > 18) hideBanner();
+    }, { passive: true });
+  })();
 
   /* ---------- 主题与静音偏好 ---------- */
   function applyTheme(){
@@ -2471,7 +2543,7 @@
     syncInputs();
     renderWorkout();
     window.scrollTo(0,0);
-    toast(skipped ? "已跳过热身，正式开练！" : "热身完成，进入正式训练！");
+    showBanner(skipped ? "已跳过热身" : "热身完成 · 状态就绪", "进入「" + active.part.name + "」正式训练，加油！");
   }
 
   function toggleWarmupCheck(idx){
@@ -2621,6 +2693,8 @@
     if(active.restSec < 0){
       active.restStartedAt = Date.now();
       active.restEndsAt = 0;
+      active.restNotified60 = false;
+      active.restNotified180 = false;
       $("restLab").textContent = "已休息";
       $("restPlus").style.display = "none";
       $("restArc").style.strokeDashoffset = String(RING_CIRC);
@@ -2657,6 +2731,10 @@
     var weight = wRaw==="" ? null : parseFloat(wRaw);
     var reps = rRaw==="" ? null : parseInt(rRaw,10);
     if(weight!=null && !isNaN(weight)){
+      var prevBest = savedWeights[weightKey(active.part.id, ex.name)];
+      if(prevBest != null && weight > prevBest){
+        showBanner("新纪录 PR！", ex.name + " 突破至 " + weight + " kg（上次 " + prevBest + " kg）");
+      }
       active.lastWeight[active.exIdx] = weight;
       savedWeights[weightKey(active.part.id, ex.name)] = weight;
       persistWeights();
@@ -2722,11 +2800,20 @@
       var ex = currentEx();
       var hint = restSecNow < 60 ? "心率恢复中" : (restSecNow < 180 ? "随时可起组" : "小心身体变凉");
       $("restNext").textContent = hint + " · 下一组：" + ex.name + " · " + setLabel(ex, active.setIdx);
+      if(restSecNow >= 60 && !active.restNotified60){
+        active.restNotified60 = true;
+        showBanner("状态就绪 · 已休 1 分钟", "下一组：" + ex.name + "（" + setLabel(ex, active.setIdx) + "）");
+      } else if(restSecNow >= 180 && !active.restNotified180){
+        active.restNotified180 = true;
+        showBanner("已休满 3 分钟", "小心身体变凉，准备开始：" + ex.name, "warn");
+      }
     } else if(active.restEndsAt){
       var leftMs = active.restEndsAt - Date.now();
       var left = Math.ceil(leftMs/1000);
       if(left <= 0){
-        stopRest(); persistActive(); beep(); toast("休息结束，开始下一组");
+        var nextEx = currentEx();
+        stopRest(); persistActive(); beep();
+        showBanner("休息结束 · 开始下一组", nextEx.name + " · " + setLabel(nextEx, active.setIdx));
       } else {
         $("restTime").textContent = fmtClock(left);
         var totalMs = Math.max(1000, (active.restTotalSec || active.restSec || 90) * 1000);
@@ -2781,8 +2868,9 @@
       logs: savedLogs
     });
     persistRecords();
+    var finishedName = part.name, finishedDone = active.logs.length, finishedTotal = totalSets(part);
     hideSheet(); endWorkoutUI(); renderAllHome(); switchView("records");
-    toast("已保存，今天打卡成功！");
+    showBanner("今日打卡成功！", finishedName + " · 完成 " + finishedDone + "/" + finishedTotal + " 组，已自动保存");
   }
   function endWorkoutUI(){
     active = null; persistActive(); releaseWakeLock(); stopRest();
