@@ -53,7 +53,7 @@
   @media(min-width:768px){ body{ padding-bottom:48px; } }
   body.in-workout{ padding-bottom:calc(104px + env(safe-area-inset-bottom, 0px)); }
   button,input,select{font:inherit; color:inherit}
-  button{cursor:pointer; min-height:44px}
+  button{cursor:pointer; min-height:44px; touch-action:manipulation}
   svg.ico{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:0 0 auto}
 
   .wrap{max-width:920px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top, 0px)) 16px 24px}
@@ -478,6 +478,39 @@
   }
   .rest-btns button.primary-rest{background:var(--lime); color:var(--lime-ink); border-color:var(--lime)}
 
+  /* Warm-up Phase Card */
+  .warmup-card{
+    display:none; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg);
+    padding:18px; box-shadow:var(--shadow); margin-bottom:14px;
+  }
+  .warmup-card.active{display:block}
+  .wu-head{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:4px}
+  .wu-kicker{color:var(--accent); font-weight:800; font-size:13px}
+  .wu-skip{
+    border:1px solid var(--line); background:var(--surface2); color:var(--muted);
+    border-radius:999px; padding:4px 12px; font-size:12px; font-weight:700; min-height:34px;
+  }
+  .wu-title{font-size:24px; font-weight:800; margin:4px 0 4px}
+  .wu-sub{font-size:13px; color:var(--muted); margin:0 0 14px; line-height:1.55}
+  .wu-list{display:flex; flex-direction:column; gap:8px}
+  .wu-item{
+    width:100%; text-align:left; border:1px solid var(--line); background:var(--surface2);
+    border-radius:14px; padding:12px 14px; display:flex; align-items:center; gap:12px;
+    min-height:56px; transition:border-color .16s, background .16s;
+  }
+  .wu-item.checked{border-color:var(--accent); background:var(--info-bg)}
+  .wu-check{
+    flex:0 0 26px; width:26px; height:26px; border-radius:50%;
+    border:2px solid var(--line); display:grid; place-items:center;
+    color:transparent; background:var(--surface);
+  }
+  .wu-item.checked .wu-check{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+  .wu-check svg{width:14px; height:14px; stroke-width:2.8}
+  .wu-main{flex:1; min-width:0}
+  .wu-name{font-size:15px; font-weight:800; display:block}
+  .wu-item.checked .wu-name{text-decoration:line-through; opacity:.8}
+  .wu-cue{font-size:12px; color:var(--muted); display:block; margin-top:2px}
+
   /* Current Exercise Card */
   .current{
     background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg);
@@ -695,6 +728,16 @@
       </div>
     </div>
 
+    <div class="warmup-card" id="warmupCard">
+      <div class="wu-head">
+        <span class="wu-kicker" id="wuKicker">阶段 1/2 · 训前热身</span>
+        <button class="wu-skip" id="skipWarmupBtn">跳过热身</button>
+      </div>
+      <div class="wu-title" id="wuTitle">先激活关节与目标肌群</div>
+      <p class="wu-sub" id="wuSub">花 3～5 分钟做好动态热身，减少肩肘受伤风险、更快找到发力感。</p>
+      <div class="wu-list" id="wuList"></div>
+    </div>
+
     <div class="rest-box" id="restBox">
       <div class="rest-ring-wrap">
         <svg viewBox="0 0 152 152" aria-hidden="true">
@@ -746,13 +789,13 @@
       </div>
     </div>
 
-    <div class="wo-tools">
+    <div class="wo-tools" id="woTools">
       <button class="btn" id="undoBtn">撤销上一组</button>
       <button class="btn" id="skipBtn">跳过这个动作</button>
     </div>
 
     <div class="wo-list" id="woList"></div>
-    <p class="tip" style="margin-top:0">点上面任意动作可直接跳转；练完一组点底部主按钮，自动记录并开启组间倒计时。</p>
+    <p class="tip" id="woTip" style="margin-top:0">点上面任意动作可直接跳转；练完一组点底部主按钮，自动记录并开启组间倒计时。</p>
   </section>
 </main>
 
@@ -873,6 +916,34 @@
       {name:"俄罗斯转体", sets:3, reps:20, note:"控制节奏，刺激腹斜肌"}
     ]}
   ];
+
+  /* ---------- 分部位动态热身清单 ---------- */
+  var WARMUPS = {
+    chest: [
+      { name:"弹力带绕肩 / 肩关节环绕", cue:"15 次 · 润滑肩关节，打开胸腔" },
+      { name:"弹力带面拉 / 肩外旋", cue:"15 次 · 激活肩袖肌群，保护卧推肩峰" },
+      { name:"空杆或轻重量推胸预热", cue:"1 组 × 15 次 · 慢速控制，找胸大肌发力感" }
+    ],
+    back: [
+      { name:"弹力带水平拉背（肩胛后缩）", cue:"15 次 · 提前建立夹背发力感" },
+      { name:"胸椎灵活度伸展 / 猫牛式", cue:"10 次 · 打开上背与胸椎活动度" },
+      { name:"轻重量高位下拉预热", cue:"1 组 × 15 次 · 沉肩下拉，激活背阔肌" }
+    ],
+    shoulder: [
+      { name:"手臂画圈 + YTWL 肩袖激活", cue:"各 10 次 · 全面预热肩关节囊" },
+      { name:"弹力带肩外旋", cue:"每侧 15 次 · 稳定肩袖，预防推肩不适" },
+      { name:"极轻哑铃侧平举 + 推肩", cue:"1 组 × 15 次 · 轻微充血即可进入正式组" }
+    ],
+    arms: [
+      { name:"手腕与肘关节环绕", cue:"20 秒 · 润滑前臂与肘部肌腱" },
+      { name:"轻重量绳索弯举 + 下压", cue:"各 15 次 · 让二头/三头快速充血预热" }
+    ],
+    default: [
+      { name:"全身动态关节活动", cue:"2 分钟 · 提升体温与心率，活动核心关节" },
+      { name:"目标部位轻重量预热组", cue:"1～2 组 × 15 次 · 熟悉动作轨迹再上正式重量" }
+    ]
+  };
+  function warmupFor(partId){ return WARMUPS[partId] || WARMUPS.default; }
 
   /* ---------- 默认计划数据 ---------- */
   var DEFAULT_PARTS = [
@@ -999,6 +1070,9 @@
     if(!active){ saveJSON(KEY_ACTIVE, null); return; }
     saveJSON(KEY_ACTIVE, {
       partId: active.part.id,
+      phase: active.phase || "main",
+      warmupChecks: active.warmupChecks || [],
+      warmupSec: active.warmupSec || 0,
       startedAt: active.startedAt,
       accumulatedMs: active.accumulatedMs,
       paused: active.paused,
@@ -1105,7 +1179,7 @@
     var done = Array.isArray(saved.logs) ? saved.logs.length : 0;
     var elapsed = (saved.accumulatedMs || 0) + (saved.paused ? 0 : Math.max(0, Date.now() - (saved.startedAt || Date.now())));
     $("resumeTitle").textContent = "上次的「" + part.name + "」尚未结束";
-    $("resumeSub").textContent = "已完成 " + done + "/" + totalSets(part) + " 组 · 已计时 " + fmtDur(elapsed/1000);
+    $("resumeSub").textContent = (saved.phase === "warmup" ? "热身阶段中" : ("已完成 " + done + "/" + totalSets(part) + " 组")) + " · 已计时 " + fmtDur(elapsed/1000);
     banner.classList.add("show");
   }
 
@@ -1116,6 +1190,9 @@
     if(!part){ saveJSON(KEY_ACTIVE, null); checkPendingWorkout(); return; }
     active = {
       part: part,
+      phase: saved.phase === "warmup" ? "warmup" : "main",
+      warmupChecks: Array.isArray(saved.warmupChecks) ? saved.warmupChecks : [],
+      warmupSec: saved.warmupSec || 0,
       startedAt: saved.startedAt || Date.now(),
       accumulatedMs: saved.accumulatedMs || 0,
       paused: !!saved.paused,
@@ -1945,13 +2022,34 @@
   function startWorkout(partId){
     var part = partById(partId); if(!part) return;
     active = {
-      part: part, startedAt: Date.now(), accumulatedMs: 0, paused: false,
+      part: part, phase: "warmup", warmupChecks: [], warmupSec: 0,
+      startedAt: Date.now(), accumulatedMs: 0, paused: false,
       exIdx: 0, setIdx: 0, logs: [], restSec: 90, restTotalSec: 90, restEndsAt: 0, restDone: false,
       lastWeight: {}
     };
     persistActive();
     enterWorkoutUI();
-    toast("开始计时，加油！");
+    toast("先热身 3～5 分钟，保护关节再开练");
+  }
+
+  function finishWarmup(skipped){
+    if(!active || active.phase !== "warmup") return;
+    active.warmupSec = skipped ? 0 : Math.round(elapsedSec());
+    active.phase = "main";
+    persistActive();
+    syncInputs();
+    renderWorkout();
+    window.scrollTo(0,0);
+    toast(skipped ? "已跳过热身，正式开练！" : "热身完成，进入正式训练！");
+  }
+
+  function toggleWarmupCheck(idx){
+    if(!active) return;
+    var pos = active.warmupChecks.indexOf(idx);
+    if(pos === -1) active.warmupChecks.push(idx);
+    else active.warmupChecks.splice(pos, 1);
+    persistActive();
+    renderWorkout();
   }
 
   function currentEx(){ return active.part.exercises[active.exIdx]; }
@@ -1970,7 +2068,44 @@
 
   function renderWorkout(){
     if(!active) return;
-    var part = active.part, ex = currentEx();
+    var part = active.part;
+    var isWarmup = active.phase === "warmup";
+    $("warmupCard").classList.toggle("active", isWarmup);
+    $("currentCard").style.display = isWarmup ? "none" : "";
+    $("woTools").style.display = isWarmup ? "none" : "";
+    $("woList").style.display = isWarmup ? "none" : "";
+    $("woTip").style.display = isWarmup ? "none" : "";
+    if(isWarmup) $("restBox").classList.remove("active");
+
+    $("pauseBtn").textContent = active.paused ? "继续" : "暂停";
+
+    if(isWarmup){
+      var items = warmupFor(part.id);
+      var checkedCnt = active.warmupChecks.length;
+      $("pageTitle").textContent = part.name + " · 热身中";
+      $("woProgressLab").textContent = "阶段 1/2 · 训前热身（已勾 " + checkedCnt + "/" + items.length + " 项）";
+      $("woBar").style.width = (items.length ? Math.round(checkedCnt / items.length * 100) : 0) + "%";
+      $("wuTitle").textContent = part.name + " · 动态热身";
+      $("wuList").innerHTML = items.map(function(it, idx){
+        var ck = active.warmupChecks.indexOf(idx) !== -1;
+        return '<button class="wu-item'+(ck?' checked':'')+'" data-wu-idx="'+idx+'">'+
+          '<span class="wu-check">'+(ck ? ICO_CHECK : '')+'</span>'+
+          '<span class="wu-main"><span class="wu-name">'+esc(it.name)+'</span>'+
+          '<span class="wu-cue">'+esc(it.cue)+'</span></span></button>';
+      }).join("");
+      var wuBtns = $("wuList").querySelectorAll("[data-wu-idx]");
+      for(var w=0;w<wuBtns.length;w++){
+        wuBtns[w].addEventListener("click", function(){ toggleWarmupCheck(+this.getAttribute("data-wu-idx")); });
+      }
+      $("completeBtn").textContent = active.paused
+        ? "已暂停，点「继续」"
+        : (checkedCnt >= items.length ? "热身完成，进入正式训练 ✓" : "完成热身，进入正式训练 →");
+      tick();
+      return;
+    }
+
+    $("pageTitle").textContent = part.name + " · 训练中";
+    var ex = currentEx();
     var done = active.logs.length, total = totalSets(part);
     var vol = calcVolume(active.logs);
     $("woProgressLab").textContent =
@@ -1987,7 +2122,6 @@
       dots += '<span class="'+cls+'">'+(i<doneHere?"✓":(i+1))+'</span>';
     }
     $("curDots").innerHTML = dots;
-    $("pauseBtn").textContent = active.paused ? "继续" : "暂停";
     $("completeBtn").textContent = active.paused ? "已暂停，点「继续」再练" : "完成这一组 ✓";
 
     $("woList").innerHTML = part.exercises.map(function(e,i){
@@ -2068,6 +2202,7 @@
   function completeSet(){
     if(!active) return;
     if(active.paused){ toast("训练暂停中，先点「继续」"); return; }
+    if(active.phase === "warmup"){ finishWarmup(false); return; }
     var ex = currentEx();
     var wRaw = $("weightInput").value, rRaw = $("repsInput").value;
     var weight = wRaw==="" ? null : parseFloat(wRaw);
@@ -2173,12 +2308,15 @@
     var savedLogs = active.logs.map(function(l){
       return { exercise: l.exercise, weight: l.weight, reps: l.reps };
     });
+    var noteParts = [];
+    if(active.warmupSec >= 30) noteParts.push("含热身 " + fmtDur(active.warmupSec));
+    if(detail) noteParts.push("含 " + detail + " 组明细");
     records.push({
       id: dateKey(new Date())+"-"+part.id+"-"+Date.now(),
       date: dateKey(new Date()), partId: part.id, partName: part.name,
       durationSec: Math.round(elapsedSec()),
       doneSets: active.logs.length, totalSets: totalSets(part),
-      note: detail ? "含 "+detail+" 组明细" : "",
+      note: noteParts.join(" · "),
       logs: savedLogs
     });
     persistRecords();
@@ -2224,6 +2362,7 @@
   $("rPlus").addEventListener("click", function(){ step("repsInput", 1,0); });
 
   $("completeBtn").addEventListener("click", completeSet);
+  $("skipWarmupBtn").addEventListener("click", function(){ finishWarmup(true); });
   $("undoBtn").addEventListener("click", undoSet);
   $("skipBtn").addEventListener("click", skipExercise);
   $("pauseBtn").addEventListener("click", togglePause);
