@@ -81,6 +81,7 @@
   }
   .theme-btn:active{transform:scale(.97)}
   .theme-btn svg.ico{width:15px; height:15px}
+  .theme-btn.icon-only{width:38px; padding:0; justify-content:center}
   .theme-btn.remind-on{border-color:color-mix(in srgb, var(--accent) 45%, var(--line)); color:var(--accent)}
 
   /* Desktop / Mobile Navigation */
@@ -600,8 +601,8 @@
   .rest-presets span{font-size:12px; color:var(--muted); font-weight:700; margin-right:2px}
   .rest-presets .chip{padding:6px 13px; min-height:36px; font-size:13px}
 
-  .wo-tools{display:flex; gap:10px; margin-bottom:12px}
-  .wo-tools .btn{flex:1; min-height:46px; font-size:14px}
+  .wo-tools{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:12px}
+  .wo-tools .btn{min-height:44px; font-size:13px; padding:8px 6px; white-space:nowrap}
 
   .wo-list{
     background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
@@ -719,9 +720,8 @@
       </div>
     </div>
     <div class="head-acts">
-      <button class="theme-btn" id="remindCfgBtn" aria-label="后台提醒设置">
+      <button class="theme-btn icon-only" id="remindCfgBtn" aria-label="iPhone 后台提醒设置" title="后台提醒设置">
         <svg class="ico" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        <span>提醒</span>
       </button>
       <button class="theme-btn" id="themeBtn" aria-label="切换深浅色主题"></button>
     </div>
@@ -888,7 +888,8 @@
 
     <div class="wo-tools" id="woTools">
       <button class="btn" id="undoBtn">撤销上一组</button>
-      <button class="btn" id="skipBtn">跳过这个动作</button>
+      <button class="btn" id="addSetBtn">＋ 加 1 组</button>
+      <button class="btn" id="skipBtn">跳过动作</button>
     </div>
 
     <div class="wo-list" id="woList"></div>
@@ -1319,6 +1320,7 @@
       restTotalSec: active.restTotalSec || active.restSec,
       restEndsAt: active.restEndsAt,
       restStartedAt: active.restStartedAt || 0,
+      extraSets: active.extraSets || {},
       lastWeight: active.lastWeight
     });
   }
@@ -1494,10 +1496,16 @@
   function resumeSavedWorkout(){
     var saved = loadJSON(KEY_ACTIVE, null);
     if(!saved) return;
-    var part = partById(saved.partId);
+    var part = clone(partById(saved.partId));
     if(!part){ saveJSON(KEY_ACTIVE, null); checkPendingWorkout(); return; }
+    var extraSets = saved.extraSets && typeof saved.extraSets === "object" ? saved.extraSets : {};
+    Object.keys(extraSets).forEach(function(k){
+      var idx = +k, add = +extraSets[k];
+      if(part.exercises[idx] && add > 0) part.exercises[idx].sets = Math.min(20, part.exercises[idx].sets + add);
+    });
     active = {
       part: part,
+      extraSets: extraSets,
       phase: saved.phase === "warmup" ? "warmup" : "main",
       warmupChecks: Array.isArray(saved.warmupChecks) ? saved.warmupChecks : [],
       warmupSec: saved.warmupSec || 0,
@@ -2601,9 +2609,10 @@
   }
 
   function startWorkout(partId){
-    var part = partById(partId); if(!part) return;
+    var rawPart = partById(partId); if(!rawPart) return;
+    var part = clone(rawPart);
     active = {
-      part: part, phase: "warmup", warmupChecks: [], warmupSec: 0,
+      part: part, extraSets: {}, phase: "warmup", warmupChecks: [], warmupSec: 0,
       startedAt: Date.now(), accumulatedMs: 0, paused: false,
       exIdx: 0, setIdx: 0, logs: [], restSec: prefs.restSec, restTotalSec: 90, restEndsAt: 0, restStartedAt: 0, restDone: false,
       lastWeight: {}
@@ -2831,6 +2840,17 @@
     syncInputs(); renderWorkout(); startRest();
   }
 
+  function addExtraSet(){
+    if(!active || active.phase === "warmup") return;
+    var ex = currentEx();
+    if(ex.sets >= 20){ toast("单个动作最多 20 组"); return; }
+    ex.sets += 1;
+    if(!active.extraSets) active.extraSets = {};
+    active.extraSets[active.exIdx] = (active.extraSets[active.exIdx] || 0) + 1;
+    persistActive();
+    renderWorkout();
+    toast("「" + ex.name + "」已加练 1 组（共 " + ex.sets + " 组）");
+  }
   function undoSet(){
     if(!active || !active.logs.length){ toast("还没有完成的组可以撤销"); return; }
     var last = active.logs.pop();
@@ -2991,6 +3011,7 @@
   $("completeBtn").addEventListener("click", completeSet);
   $("skipWarmupBtn").addEventListener("click", function(){ finishWarmup(true); });
   $("undoBtn").addEventListener("click", undoSet);
+  $("addSetBtn").addEventListener("click", addExtraSet);
   $("skipBtn").addEventListener("click", skipExercise);
   $("pauseBtn").addEventListener("click", togglePause);
   $("finishBtn").addEventListener("click", function(){ if(active) showFinish(false); });
