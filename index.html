@@ -360,10 +360,36 @@
   }
   .preset-item.selected{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
   .prompt-preview{
-    width:100%; min-height:180px; max-height:240px; padding:12px;
+    width:100%; min-height:160px; max-height:220px; padding:12px;
     border:1px solid var(--line); border-radius:12px; background:var(--surface2);
-    color:var(--ink); font-family:inherit; font-size:13px; line-height:1.55;
+    color:var(--ink); font-family:inherit; font-size:14px; line-height:1.55;
     resize:none; margin-top:6px;
+  }
+  .sheet-tabs{
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+    background:var(--surface2); border:1px solid var(--line); border-radius:12px;
+    padding:4px; margin:10px 0 12px;
+  }
+  .sheet-tabs button{
+    border:0; background:transparent; border-radius:9px; min-height:36px;
+    font-size:13px; font-weight:700; color:var(--muted); padding:6px 4px;
+  }
+  .sheet-tabs button[aria-selected="true"]{background:var(--panel); color:var(--lime)}
+  .parse-box{
+    background:var(--info-bg); color:var(--info-ink); border-radius:10px;
+    padding:9px 12px; font-size:12px; line-height:1.55; margin-top:8px;
+  }
+  .parse-box.empty-warn{background:var(--surface2); color:var(--muted); border:1px solid var(--line)}
+  .tpl-list{display:flex; flex-direction:column; gap:8px; margin-top:6px}
+  .tpl-card{
+    border:1px solid var(--line); background:var(--surface2); border-radius:14px;
+    padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px;
+  }
+  .tpl-name{font-size:15px; font-weight:800}
+  .tpl-meta{font-size:12px; color:var(--muted); margin-top:3px; line-height:1.4}
+  .tpl-apply{
+    flex:0 0 auto; border:1px solid var(--accent); background:var(--accent); color:var(--accent-ink);
+    border-radius:10px; padding:7px 12px; font-size:13px; font-weight:700; min-height:38px;
   }
 
   .filter-bar{
@@ -686,6 +712,7 @@
       <span class="hint" id="planHint">点开部位查看动作与上次重量</span>
       <div class="acts">
         <button class="btn sm primary" id="addPartBtn" style="display:none">＋ 新增部位</button>
+        <button class="btn sm" id="openImportPlanBtn">导入 / 模板</button>
         <button class="btn sm" id="toggleEditPlanBtn">编辑计划</button>
         <button class="btn sm danger" id="resetPlanBtn" style="display:none">恢复默认</button>
       </div>
@@ -982,6 +1009,93 @@
       {name:"双手颈后臂屈伸", sets:4, warmup:1, target:"1 组热身 + 3 组 × 12-15 个", note:"往里收，往上走", reps:12},
       {name:"坐姿绳索对握", sets:4, warmup:1, target:"1 组热身 + 3 组力竭", reps:null}
     ]}
+  ];
+
+  /* ---------- 内置主流分化模板库 ---------- */
+  var PLAN_TEMPLATES = [
+    {
+      id: "classic-4",
+      name: "经典四分化（默认）",
+      desc: "胸日 / 背日 / 肩日 / 手臂 · 兼顾主项与孤立雕刻",
+      parts: DEFAULT_PARTS
+    },
+    {
+      id: "ppl-3",
+      name: "推拉腿三分化（PPL）",
+      desc: "推日（胸肩三头）/ 拉日（背二头）/ 腿日 · 一周 3～6 练",
+      parts: [
+        { id:"push", char:"推", name:"推日", sub:"胸 · 肩前中束 · 三头", exercises:[
+          {name:"杠铃平板卧推", sets:4, target:"4 组 × 8-10 次", reps:10},
+          {name:"哑铃上斜卧推", sets:4, target:"4 组 × 10-12 次", reps:12},
+          {name:"哑铃坐姿推肩", sets:4, target:"4 组 × 10-12 次", reps:12},
+          {name:"哑铃侧平举", sets:4, target:"4 组 × 15 次", reps:15},
+          {name:"绳索三头下压", sets:3, target:"3 组 × 12-15 次", reps:12}
+        ]},
+        { id:"pull", char:"拉", name:"拉日", sub:"背 · 三角肌后束 · 二头", exercises:[
+          {name:"宽握高位下拉", sets:4, target:"4 组 × 10-12 次", reps:12},
+          {name:"坐姿绳索划船", sets:4, target:"4 组 × 10-12 次", reps:12},
+          {name:"单臂哑铃划船", sets:3, target:"3 组 × 12 次", reps:12},
+          {name:"绳索面拉（Face Pull）", sets:4, target:"4 组 × 15 次", reps:15},
+          {name:"EZ 曲杆杠铃弯举", sets:3, target:"3 组 × 12 次", reps:12}
+        ]},
+        { id:"legs", char:"腿", name:"腿日", sub:"股四头肌 · 臀 · 腘绳肌", exercises:[
+          {name:"杠铃深蹲", sets:4, target:"4 组 × 8 次", reps:8},
+          {name:"罗马尼亚硬拉", sets:4, target:"4 组 × 10 次", reps:10},
+          {name:"倒蹬机腿举", sets:4, target:"4 组 × 12 次", reps:12},
+          {name:"坐姿腿屈伸", sets:3, target:"3 组 × 15 次", reps:15},
+          {name:"站姿提踵", sets:4, target:"4 组 × 15 次", reps:15}
+        ]}
+      ]
+    },
+    {
+      id: "ul-4",
+      name: "上下肢四分化（UL）",
+      desc: "上肢 A / 下肢 A / 上肢 B / 下肢 B · 每周上下肢各 2 练",
+      parts: [
+        { id:"upper-a", char:"上", name:"上肢 A", sub:"力量主导 · 胸背肩综合", exercises:[
+          {name:"杠铃平板卧推", sets:4, target:"4 组 × 8 次", reps:8},
+          {name:"杠铃俯身划船", sets:4, target:"4 组 × 8-10 次", reps:10},
+          {name:"哑铃坐姿推肩", sets:3, target:"3 组 × 10 次", reps:10},
+          {name:"宽握高位下拉", sets:3, target:"3 组 × 12 次", reps:12},
+          {name:"哑铃侧平举", sets:3, target:"3 组 × 15 次", reps:15}
+        ]},
+        { id:"lower-a", char:"下", name:"下肢 A", sub:"蹲主导 · 股四头肌强化", exercises:[
+          {name:"杠铃深蹲", sets:4, target:"4 组 × 8 次", reps:8},
+          {name:"保加利亚分腿蹲", sets:3, target:"3 组 × 10 次", reps:10},
+          {name:"坐姿腿屈伸", sets:3, target:"3 组 × 15 次", reps:15},
+          {name:"俯卧腿弯举", sets:3, target:"3 组 × 12 次", reps:12},
+          {name:"站姿提踵", sets:4, target:"4 组 × 15 次", reps:15}
+        ]},
+        { id:"upper-b", char:"上", name:"上肢 B", sub:"肌肥大主导 · 胸背手臂", exercises:[
+          {name:"哑铃上斜卧推", sets:4, target:"4 组 × 12 次", reps:12},
+          {name:"坐姿绳索划船", sets:4, target:"4 组 × 12 次", reps:12},
+          {name:"蝴蝶机夹胸", sets:3, target:"3 组 × 15 次", reps:15},
+          {name:"哑铃交替弯举", sets:3, target:"3 组 × 12 次", reps:12},
+          {name:"绳索三头下压", sets:3, target:"3 组 × 15 次", reps:15}
+        ]},
+        { id:"lower-b", char:"下", name:"下肢 B", sub:"铰链主导 · 臀腿后链", exercises:[
+          {name:"罗马尼亚硬拉", sets:4, target:"4 组 × 10 次", reps:10},
+          {name:"倒蹬机腿举", sets:4, target:"4 组 × 12 次", reps:12},
+          {name:"杠铃臀推", sets:4, target:"4 组 × 12 次", reps:12},
+          {name:"俯卧腿弯举", sets:3, target:"3 组 × 15 次", reps:15},
+          {name:"悬垂举腿", sets:3, target:"3 组 × 12 次", reps:12}
+        ]}
+      ]
+    },
+    {
+      id: "bro-5",
+      name: "经典五分化（含腿日）",
+      desc: "胸 / 背 / 肩 / 腿 / 手臂 · 单部位深度轰炸",
+      parts: DEFAULT_PARTS.slice(0, 3).concat([
+        { id:"legs", char:"腿", name:"腿日", sub:"股四头肌 · 臀 · 腘绳肌", exercises:[
+          {name:"杠铃深蹲", sets:4, target:"4 组 × 8-10 次", reps:8},
+          {name:"倒蹬机腿举", sets:4, target:"4 组 × 12 次", reps:12},
+          {name:"罗马尼亚硬拉", sets:4, target:"4 组 × 10 次", reps:10},
+          {name:"坐姿腿屈伸", sets:4, target:"4 组 × 15 次", reps:15},
+          {name:"俯卧腿弯举", sets:4, target:"4 组 × 12 次", reps:12}
+        ]}
+      ], DEFAULT_PARTS.slice(3))
+    }
   ];
 
   function clone(obj){ return JSON.parse(JSON.stringify(obj)); }
@@ -1586,10 +1700,280 @@
   }
 
   $("addPartBtn").addEventListener("click", openNewPartSheet);
+  $("openImportPlanBtn").addEventListener("click", function(){ openPlanHubSheet("text"); });
   $("toggleEditPlanBtn").addEventListener("click", function(){
     editingPlan = !editingPlan;
     renderPlan();
   });
+
+  /* ---------- 计划导入 / 经典模板 / 分享链接 ---------- */
+  function guessPartMeta(title, idx){
+    var clean = title.replace(/^[#【\[\(（\s]+|[】\]\)）:：\s]+$/g, "").trim();
+    var sub = "";
+    var splitM = clean.match(/^(.+?)[（(]([^）)]+)[）)]$/);
+    if(splitM){ clean = splitM[1].trim(); sub = splitM[2].trim(); }
+    var id = "custom-" + (idx + 1) + "-" + Date.now().toString(36).slice(-4);
+    if(/胸|chest/i.test(clean)) id = "chest";
+    else if(/背|back/i.test(clean)) id = "back";
+    else if(/肩|shoulder|delt/i.test(clean)) id = "shoulder";
+    else if(/臂|二头|三头|arm/i.test(clean)) id = "arms";
+    else if(/腿|臀|leg/i.test(clean)) id = "legs";
+    else if(/推|push/i.test(clean)) id = "push";
+    else if(/拉|pull/i.test(clean)) id = "pull";
+    var ch = clean.replace(/^Day\s*\d+\s*/i, "").slice(0, 1) || "练";
+    return { id: id, char: ch, name: clean.slice(0, 20), sub: sub || "导入计划" };
+  }
+
+  function parsePlanText(raw){
+    var lines = String(raw || "").split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean);
+    if(!lines.length) return [];
+    var parts = [], cur = null;
+    var usedIds = {};
+
+    function ensurePart(title){
+      var meta = guessPartMeta(title, parts.length);
+      if(usedIds[meta.id]) meta.id = meta.id + "-" + (parts.length + 1);
+      usedIds[meta.id] = 1;
+      cur = { id: meta.id, char: meta.char, name: meta.name, sub: meta.sub, exercises: [] };
+      parts.push(cur);
+    }
+
+    lines.forEach(function(line, i){
+      var isHeading = /^#+\s*/.test(line) || /^【.+】$/.test(line) || /[:：]$/.test(line);
+      var hasSetPattern = /(\d+)\s*[xX×\*]\s*(\d+)|(\d+)\s*组/.test(line);
+      var nextLine = lines[i + 1] || "";
+      var nextHasSets = /(\d+)\s*[xX×\*]\s*(\d+)|(\d+)\s*组/.test(nextLine);
+      if(isHeading || (!hasSetPattern && line.length <= 16 && nextHasSets)){
+        ensurePart(line);
+        return;
+      }
+      if(!cur) ensurePart("我的训练日");
+      var body = line.replace(/^[\d一二三四五六七八九十]+[\.、\)\s]+|^[-•·*]\s*/, "").trim();
+      if(!body) return;
+      var note = "";
+      var noteM = body.match(/[（(]([^）)]+)[）)]/);
+      if(noteM){
+        note = noteM[1].trim().slice(0, 60);
+        body = body.replace(noteM[0], " ").trim();
+      }
+      var sets = 4, reps = 12, target = "";
+      var m1 = body.match(/(\d+)\s*[xX×\*]\s*(\d+(?:-\d+)?)\s*(?:次|个)?/);
+      var m2 = body.match(/(\d+)\s*组(?:\s*[xX×\*]?\s*(\d+(?:-\d+)?)\s*(?:次|个)?)?/);
+      var name = body;
+      if(m1){
+        sets = Math.max(1, Math.min(20, parseInt(m1[1], 10) || 4));
+        reps = parseInt(m1[2], 10) || 12;
+        target = sets + " 组 × " + m1[2] + " 次";
+        name = body.slice(0, m1.index).trim();
+      } else if(m2){
+        sets = Math.max(1, Math.min(20, parseInt(m2[1], 10) || 4));
+        if(m2[2]){
+          reps = parseInt(m2[2], 10) || 12;
+          target = sets + " 组 × " + m2[2] + " 次";
+        } else if(/力竭/.test(body)){
+          reps = null;
+          target = sets + " 组力竭";
+        } else {
+          reps = 12;
+          target = sets + " 组 × 12 次";
+        }
+        name = body.slice(0, m2.index).trim();
+      } else {
+        target = "4 组 × 12 次";
+      }
+      name = name.replace(/[-—:：,\s]+$/, "").trim().slice(0, 40);
+      if(!name) return;
+      var ex = { name: name, sets: sets, target: target, reps: reps };
+      if(note) ex.note = note;
+      cur.exercises.push(ex);
+    });
+
+    return parts.filter(function(p){ return p.exercises.length > 0; });
+  }
+
+  function encodePlanForUrl(parts){
+    var compact = parts.map(function(p){
+      return [p.id, p.char, p.name, p.sub, p.exercises.map(function(e){
+        return [e.name, e.sets, e.reps == null ? "" : e.reps, e.target || "", e.note || ""];
+      })];
+    });
+    var json = JSON.stringify(compact);
+    var bytes = new TextEncoder().encode(json);
+    var bin = "";
+    for(var i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function decodePlanFromUrl(code){
+    try{
+      var b64 = String(code || "").replace(/-/g, "+").replace(/_/g, "/");
+      while(b64.length % 4) b64 += "=";
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+      var arr = JSON.parse(new TextDecoder().decode(bytes));
+      if(!Array.isArray(arr) || !arr.length) return null;
+      var reconstructed = arr.map(function(p){
+        return {
+          id: p[0], char: p[1], name: p[2], sub: p[3],
+          exercises: Array.isArray(p[4]) ? p[4].map(function(e){
+            return { name: e[0], sets: e[1], reps: e[2] === "" ? null : e[2], target: e[3], note: e[4] || undefined };
+          }) : []
+        };
+      });
+      return sanitizePlan(reconstructed);
+    }catch(e){ return null; }
+  }
+
+  function openPlanHubSheet(initialTab){
+    var curTab = initialTab || "text";
+    showSheet(
+      '<h2>导入 / 切换训练计划</h2>'+
+      '<div class="sheet-tabs" id="planHubTabs">'+
+        '<button type="button" data-hub="text" aria-selected="'+(curTab==="text"?"true":"false")+'">文本导入</button>'+
+        '<button type="button" data-hub="tpl" aria-selected="'+(curTab==="tpl"?"true":"false")+'">选模板</button>'+
+        '<button type="button" data-hub="share" aria-selected="'+(curTab==="share"?"true":"false")+'">分享链接</button>'+
+      '</div>'+
+      '<div id="planHubBody"></div>'
+    );
+
+    function renderHubBody(){
+      var tabs = $("planHubTabs").querySelectorAll("[data-hub]");
+      for(var i=0;i<tabs.length;i++){
+        tabs[i].setAttribute("aria-selected", tabs[i].getAttribute("data-hub")===curTab ? "true" : "false");
+      }
+      var body = $("planHubBody");
+
+      if(curTab === "text"){
+        body.innerHTML =
+          '<p>把微信或备忘录里的计划粘贴进来，自动识别部位、动作、组数和次数（不会删除你的历史记录）。</p>'+
+          '<textarea class="prompt-preview" id="planPasteInput" placeholder="示例：\n胸日：\n杠铃卧推 4x10（注重行程）\n哑铃上斜卧推 4组12次\n\n背日：\n高位下拉 4x12\n坐姿划船 4组12次"></textarea>'+
+          '<div class="parse-box empty-warn" id="parsePreview">粘贴文本后这里会实时显示识别结果</div>'+
+          '<div class="btn-row"><button class="btn primary" id="confirmTextImport">确认导入计划</button></div>'+
+          '<div class="btn-row"><button class="btn" id="copyOcrPromptBtn">图片计划？复制 AI 转文字提示词</button></div>';
+
+        var parsed = [];
+        function onInput(){
+          parsed = parsePlanText($("planPasteInput").value);
+          var box = $("parsePreview");
+          if(!parsed.length){
+            box.className = "parse-box empty-warn";
+            box.textContent = "粘贴文本后这里会实时显示识别结果（支持 4x12 / 4组12次 等常见写法）";
+          } else {
+            var totalEx = parsed.reduce(function(s,p){ return s + p.exercises.length; }, 0);
+            box.className = "parse-box";
+            box.textContent = "已识别 " + parsed.length + " 个部位 · 共 " + totalEx + " 个动作：" +
+              parsed.map(function(p){ return p.name + "(" + p.exercises.length + ")"; }).join(" / ");
+          }
+        }
+        $("planPasteInput").addEventListener("input", onInput);
+        $("confirmTextImport").addEventListener("click", function(){
+          if(!parsed.length){ toast("请先粘贴训练计划文本"); return; }
+          PARTS = sanitizePlan(parsed);
+          persistPlan();
+          editingPlan = false;
+          hideSheet();
+          renderAllHome();
+          toast("已导入 " + PARTS.length + " 个部位的专属计划！");
+        });
+        $("copyOcrPromptBtn").addEventListener("click", function(){
+          var ocrPrompt = "请把这张健身计划图片识别整理成以下纯文本格式，不要多余解释，直接输出：\n\n部位名：\n动作名称 组数x次数（动作备注，没有可省略）\n\n例如：\n胸日：\n杠铃卧推 4x10（沉肩收胛）\n哑铃上斜卧推 4x12";
+          function done(){ toast("已复制！发图片+提示词给豆包/ChatGPT，把结果粘回来即可"); }
+          if(navigator.clipboard && navigator.clipboard.writeText){
+            navigator.clipboard.writeText(ocrPrompt).then(done).catch(function(){ fallbackCopy(ocrPrompt); done(); });
+          } else { fallbackCopy(ocrPrompt); done(); }
+        });
+      } else if(curTab === "tpl"){
+        body.innerHTML =
+          '<p>一键套用经典分化模板，套用后仍可在「编辑计划」里自由增删改动作。</p>'+
+          '<div class="tpl-list">'+PLAN_TEMPLATES.map(function(t){
+            var exCnt = t.parts.reduce(function(s,p){ return s + p.exercises.length; }, 0);
+            return '<div class="tpl-card"><div><div class="tpl-name">'+esc(t.name)+'</div>'+
+              '<div class="tpl-meta">'+esc(t.desc)+' · 共 '+exCnt+' 个动作</div></div>'+
+              '<button class="tpl-apply" data-tpl-id="'+esc(t.id)+'">套用</button></div>';
+          }).join("")+'</div>';
+        var btns = body.querySelectorAll("[data-tpl-id]");
+        for(var j=0;j<btns.length;j++){
+          btns[j].addEventListener("click", function(){
+            var tid = this.getAttribute("data-tpl-id");
+            var tpl = null;
+            for(var k=0;k<PLAN_TEMPLATES.length;k++) if(PLAN_TEMPLATES[k].id===tid){ tpl = PLAN_TEMPLATES[k]; break; }
+            if(!tpl) return;
+            PARTS = clone(tpl.parts);
+            persistPlan();
+            editingPlan = false;
+            hideSheet();
+            renderAllHome();
+            toast("已切换为「" + tpl.name + "」");
+          });
+        }
+      } else {
+        var shareUrl = "";
+        try{
+          var base = location.origin + location.pathname;
+          shareUrl = base + "?plan=" + encodePlanForUrl(PARTS);
+        }catch(e){ shareUrl = location.href; }
+        var totalExNow = PARTS.reduce(function(s,p){ return s + p.exercises.length; }, 0);
+        body.innerHTML =
+          '<p>已把你当前的「'+PARTS.length+' 个部位 · '+totalExNow+' 个动作」打包成专属链接。发给微信好友点开即可一键导入这套计划（不含你的个人记录）。</p>'+
+          '<textarea class="prompt-preview" id="sharePlanUrlBox" readonly style="min-height:110px"></textarea>'+
+          '<div class="btn-row"><button class="btn primary" id="copySharePlanBtn">复制计划分享链接</button><button class="btn" id="closeSharePlanBtn">关闭</button></div>';
+        $("sharePlanUrlBox").value = shareUrl;
+        $("closeSharePlanBtn").addEventListener("click", hideSheet);
+        $("copySharePlanBtn").addEventListener("click", function(){
+          function done(){ hideSheet(); toast("分享链接已复制，发给朋友点开即可导入"); }
+          if(navigator.clipboard && navigator.clipboard.writeText){
+            navigator.clipboard.writeText(shareUrl).then(done).catch(function(){ fallbackCopy(shareUrl); done(); });
+          } else { fallbackCopy(shareUrl); done(); }
+        });
+      }
+    }
+
+    $("planHubTabs").addEventListener("click", function(e){
+      var b = e.target.closest("[data-hub]"); if(!b) return;
+      curTab = b.getAttribute("data-hub");
+      renderHubBody();
+    });
+    renderHubBody();
+  }
+
+  function checkSharedPlanFromUrl(){
+    try{
+      var sp = new URLSearchParams(location.search);
+      var code = sp.get("plan");
+      if(!code) return;
+      var shared = decodePlanFromUrl(code);
+      if(!shared || !shared.length) return;
+      var totalEx = shared.reduce(function(s,p){ return s + p.exercises.length; }, 0);
+      var summary = shared.map(function(p){ return p.name + "（" + p.exercises.length + "动作）"; }).join(" · ");
+      function cleanUrl(){
+        try{
+          sp.delete("plan");
+          var next = location.pathname + (sp.toString() ? "?" + sp.toString() : "") + location.hash;
+          history.replaceState(null, "", next);
+        }catch(e){}
+      }
+      showSheet(
+        '<h2>收到一份分享的训练计划</h2>'+
+        '<p>包含 <strong>'+shared.length+' 个部位 · 共 '+totalEx+' 个动作</strong>：<br>'+esc(summary)+'</p>'+
+        '<p>导入后将替换你的当前计划，但不会影响你已有的历史训练记录。</p>'+
+        '<div class="btn-row"><button class="btn primary" id="acceptSharedPlan">导入为我的计划</button>'+
+        '<button class="btn" id="rejectSharedPlan">暂不导入</button></div>'
+      );
+      $("acceptSharedPlan").addEventListener("click", function(){
+        PARTS = shared;
+        persistPlan();
+        cleanUrl();
+        hideSheet();
+        renderAllHome();
+        toast("已成功导入分享的训练计划！");
+      });
+      $("rejectSharedPlan").addEventListener("click", function(){
+        cleanUrl();
+        hideSheet();
+      });
+    }catch(e){}
+  }
   $("resetPlanBtn").addEventListener("click", function(){
     showSheet(
       '<h2>恢复默认训练计划？</h2>'+
@@ -2538,6 +2922,7 @@
   $("dateLine").textContent = (now.getMonth()+1)+"月"+now.getDate()+"日 "+WEEK[now.getDay()]+" · 健身空间";
   checkPendingWorkout();
   renderAllHome();
+  checkSharedPlanFromUrl();
 })();
 </script>
 </body>
