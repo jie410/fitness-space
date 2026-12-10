@@ -2693,7 +2693,6 @@
     if(active.restSec < 0){
       active.restStartedAt = Date.now();
       active.restEndsAt = 0;
-      active.restNotified60 = false;
       active.restNotified180 = false;
       $("restLab").textContent = "已休息";
       $("restPlus").style.display = "none";
@@ -2800,10 +2799,7 @@
       var ex = currentEx();
       var hint = restSecNow < 60 ? "心率恢复中" : (restSecNow < 180 ? "随时可起组" : "小心身体变凉");
       $("restNext").textContent = hint + " · 下一组：" + ex.name + " · " + setLabel(ex, active.setIdx);
-      if(restSecNow >= 60 && !active.restNotified60){
-        active.restNotified60 = true;
-        showBanner("状态就绪 · 已休 1 分钟", "下一组：" + ex.name + "（" + setLabel(ex, active.setIdx) + "）");
-      } else if(restSecNow >= 180 && !active.restNotified180){
+      if(restSecNow >= 180 && !active.restNotified180){
         active.restNotified180 = true;
         showBanner("已休满 3 分钟", "小心身体变凉，准备开始：" + ex.name, "warn");
       }
