@@ -73,13 +73,15 @@
   h1{font-size:24px; line-height:1.2; margin:0; font-weight:800; letter-spacing:-.01em}
   @media(min-width:768px){ h1{font-size:28px} }
 
+  .head-acts{display:flex; align-items:center; gap:6px; flex:0 0 auto}
   .theme-btn{
     flex:0 0 auto; border:1px solid var(--line); background:var(--surface); color:var(--ink);
-    border-radius:999px; padding:0 13px; min-height:40px; font-size:13px; font-weight:700;
-    display:inline-flex; align-items:center; gap:6px; transition:transform .12s;
+    border-radius:999px; padding:0 12px; min-height:38px; font-size:13px; font-weight:700;
+    display:inline-flex; align-items:center; gap:5px; transition:transform .12s;
   }
   .theme-btn:active{transform:scale(.97)}
-  .theme-btn svg.ico{width:16px; height:16px}
+  .theme-btn svg.ico{width:15px; height:15px}
+  .theme-btn.remind-on{border-color:color-mix(in srgb, var(--accent) 45%, var(--line)); color:var(--accent)}
 
   /* Desktop / Mobile Navigation */
   .nav-bar{
@@ -508,6 +510,24 @@
     color:var(--panel-ink); font-weight:700; min-height:48px; font-size:14px;
   }
   .rest-btns button.primary-rest{background:var(--lime); color:var(--lime-ink); border-color:var(--lime)}
+  .rest-bg-btn{
+    width:100%; margin-top:10px; border-radius:12px;
+    border:1px solid rgba(200,241,105,.32); background:rgba(200,241,105,.1);
+    color:var(--lime); font-weight:700; min-height:44px; font-size:13px;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  }
+  .rest-bg-btn svg.ico{width:16px; height:16px}
+  .guide-steps{
+    background:var(--surface2); border:1px solid var(--line); border-radius:14px;
+    padding:12px 14px; margin:10px 0 12px; font-size:13px; line-height:1.65; color:var(--muted);
+  }
+  .guide-steps strong{color:var(--ink)}
+  .toggle-row{
+    display:flex; justify-content:space-between; align-items:center; gap:12px;
+    padding:10px 12px; background:var(--surface2); border:1px solid var(--line);
+    border-radius:12px; margin-bottom:10px; font-size:14px; font-weight:700;
+  }
+  .toggle-row input[type="checkbox"]{width:20px; height:20px; accent-color:var(--accent)}
 
   /* Warm-up Phase Card */
   .warmup-card{
@@ -698,7 +718,13 @@
         <h1 id="pageTitle">今天练哪一块？</h1>
       </div>
     </div>
-    <button class="theme-btn" id="themeBtn" aria-label="切换深浅色主题"></button>
+    <div class="head-acts">
+      <button class="theme-btn" id="remindCfgBtn" aria-label="后台提醒设置">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>提醒</span>
+      </button>
+      <button class="theme-btn" id="themeBtn" aria-label="切换深浅色主题"></button>
+    </div>
   </header>
 
   <div id="homeChrome">
@@ -820,6 +846,10 @@
         <button id="restPlus">+30 秒</button>
         <button class="primary-rest" id="restSkip">开始下一组</button>
       </div>
+      <button class="rest-bg-btn" id="restBgRemindBtn">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>刷视频防忘：启动 iPhone 灵动岛 3 分钟提醒</span>
+      </button>
     </div>
 
     <div class="current" id="currentCard">
@@ -1246,9 +1276,11 @@
   if(!Array.isArray(records)) records = [];
   var savedWeights = loadJSON(KEY_WEIGHTS, {});
   if(!savedWeights || typeof savedWeights !== "object") savedWeights = {};
-  var prefs = loadJSON(KEY_PREFS, { theme: "auto", muted: false, restSec: -1 });
-  if(!prefs || typeof prefs !== "object") prefs = { theme: "auto", muted: false, restSec: -1 };
+  var prefs = loadJSON(KEY_PREFS, { theme: "auto", muted: false, restSec: -1, shortcutEnabled: true, shortcutName: "健身休息3分" });
+  if(!prefs || typeof prefs !== "object") prefs = { theme: "auto", muted: false, restSec: -1, shortcutEnabled: true, shortcutName: "健身休息3分" };
   if(typeof prefs.restSec !== "number") prefs.restSec = -1;
+  if(typeof prefs.shortcutEnabled !== "boolean") prefs.shortcutEnabled = true;
+  if(typeof prefs.shortcutName !== "string" || !prefs.shortcutName.trim()) prefs.shortcutName = "健身休息3分";
 
   var active = null;
   var audioCtx = null;
@@ -1390,6 +1422,52 @@
     b.setAttribute("aria-pressed", prefs.muted ? "true" : "false");
     b.innerHTML = (prefs.muted ? ICO_VOL_OFF : ICO_VOL_ON) + "<span>" + (prefs.muted ? "静音" : "提示音") + "</span>";
   }
+  function applyRemindUI(){
+    $("remindCfgBtn").classList.toggle("remind-on", !!prefs.shortcutEnabled);
+    $("restBgRemindBtn").style.display = prefs.shortcutEnabled ? "" : "none";
+  }
+  function triggerIOSShortcut(){
+    var nm = (prefs.shortcutName || "健身休息3分").trim();
+    var url = "shortcuts://run-shortcut?name=" + encodeURIComponent(nm);
+    window.location.href = url;
+  }
+  function openRemindSettingsSheet(){
+    showSheet(
+      '<h2>iPhone 后台 / 灵动岛提醒</h2>'+
+      '<p>切去刷抖音或微信时，网页会被 iOS 暂停。联动 iPhone 自带「快捷指令」启动原生 3 分钟计时器，即可在<strong>灵动岛实时倒数并准时提醒</strong>。</p>'+
+      '<label class="toggle-row"><span>休息时显示「灵动岛 3 分钟提醒」按钮</span><input type="checkbox" id="scEnabled"'+(prefs.shortcutEnabled?' checked':'')+'></label>'+
+      '<div class="form-grid"><label class="full">快捷指令名称（需与 iPhone 里保持一致）<input type="text" id="scName" maxlength="30" value="'+esc(prefs.shortcutName)+'"></label></div>'+
+      '<div class="guide-steps">'+
+        '<strong>30 秒首次配置步骤：</strong><br>'+
+        '1. 点下方按钮直接跳转到 iPhone「快捷指令」新建页；<br>'+
+        '2. 点「添加操作」→ 搜索并选 <strong>启动计时器</strong> → 设为 <strong>3 分钟</strong>；<br>'+
+        '3. 把指令改名为 <strong>'+esc(prefs.shortcutName)+'</strong> 点完成，以后就能一键触发！'+
+      '</div>'+
+      '<div class="btn-row"><button class="btn primary" id="goCreateShortcutBtn">跳转「快捷指令」去开启</button></div>'+
+      '<div class="btn-row"><button class="btn" id="testShortcutBtn">测试触发 3 分钟提醒</button><button class="btn" id="saveShortcutCfgBtn">保存设置</button></div>'
+    );
+    function syncCfg(){
+      prefs.shortcutEnabled = !!$("scEnabled").checked;
+      prefs.shortcutName = ($("scName").value || "").trim() || "健身休息3分";
+      persistPrefs();
+      applyRemindUI();
+    }
+    $("goCreateShortcutBtn").addEventListener("click", function(){
+      syncCfg();
+      window.location.href = "shortcuts://create-shortcut";
+    });
+    $("testShortcutBtn").addEventListener("click", function(){
+      syncCfg();
+      triggerIOSShortcut();
+    });
+    $("saveShortcutCfgBtn").addEventListener("click", function(){
+      syncCfg();
+      hideSheet();
+      toast("后台提醒设置已保存");
+    });
+  }
+  $("remindCfgBtn").addEventListener("click", openRemindSettingsSheet);
+  $("restBgRemindBtn").addEventListener("click", triggerIOSShortcut);
   $("muteBtn").addEventListener("click", function(){
     prefs.muted = !prefs.muted;
     persistPrefs();
@@ -3033,6 +3111,7 @@
   /* ---------- 初始化 ---------- */
   applyTheme();
   applyMuteUI();
+  applyRemindUI();
   if(!storageAvailable){
     var notice = $("storageNotice");
     notice.style.display = "";
