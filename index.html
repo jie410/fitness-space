@@ -208,6 +208,8 @@
     display:inline-flex; align-items:center; font-size:11px; font-weight:800;
     padding:2px 8px; border-radius:999px; background:var(--info-bg); color:var(--info-ink);
   }
+  .badge.warn{background:var(--warn-bg); color:var(--warn-ink)}
+  .badge.muted{background:var(--surface2); color:var(--muted); border:1px solid var(--line)}
   .part-sub{color:var(--muted); font-size:13px; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .part-meta{color:var(--muted); font-size:12px; margin-top:6px; font-variant-numeric:tabular-nums}
   .start-pill{
@@ -330,9 +332,39 @@
   }
   .rec-summary .num{font-size:22px; font-weight:800; color:var(--lime); font-variant-numeric:tabular-nums}
   .rec-summary .lab{font-size:12px; color:var(--panel-muted); margin-top:3px}
-  .rec-toolbar{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px}
-  .rec-toolbar .btn{min-height:44px; font-size:14px; padding:8px 12px}
-  .rec-toolbar .btn svg.ico{width:17px; height:17px}
+  .rec-toolbar{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:14px}
+  .rec-toolbar .btn{min-height:44px; font-size:13px; padding:8px 6px; gap:4px; white-space:nowrap}
+  .rec-toolbar .btn svg.ico{width:15px; height:15px}
+
+  /* Exercise Preset Picker & AI Review Prompt Box */
+  .preset-box{
+    background:var(--surface2); border:1px solid var(--line); border-radius:14px;
+    padding:10px 12px; margin:10px 0 12px;
+  }
+  .preset-top{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px}
+  .preset-top span{font-size:12px; font-weight:800; color:var(--muted)}
+  .preset-search{
+    width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:10px;
+    background:var(--surface); font-size:16px; min-height:38px; margin-bottom:8px;
+  }
+  .preset-cats{display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:8px; scrollbar-width:none}
+  .preset-cats::-webkit-scrollbar{display:none}
+  .preset-cats .chip{padding:4px 11px; min-height:30px; font-size:12px}
+  .preset-list{
+    display:flex; flex-wrap:wrap; gap:6px; max-height:132px; overflow-y:auto;
+    padding-right:2px; -webkit-overflow-scrolling:touch;
+  }
+  .preset-item{
+    border:1px solid var(--line); background:var(--surface); border-radius:9px;
+    padding:6px 10px; font-size:12px; font-weight:700; min-height:32px; color:var(--ink);
+  }
+  .preset-item.selected{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  .prompt-preview{
+    width:100%; min-height:180px; max-height:240px; padding:12px;
+    border:1px solid var(--line); border-radius:12px; background:var(--surface2);
+    color:var(--ink); font-family:inherit; font-size:13px; line-height:1.55;
+    resize:none; margin-top:6px;
+  }
 
   .filter-bar{
     display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:10px;
@@ -631,9 +663,13 @@
         <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
         <span>补录训练</span>
       </button>
+      <button class="btn" id="openAICoachBtn">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+        <span>AI 复盘</span>
+      </button>
       <button class="btn" id="openBackupBtn">
         <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-        <span>备份 / 恢复</span>
+        <span>备份恢复</span>
       </button>
     </div>
     <div class="notice" id="storageNotice" style="display:none"></div>
@@ -763,6 +799,80 @@
     if(char) return '<span class="part-char-fallback">'+esc(char)+'</span>';
     return PART_FALLBACK_SVG;
   }
+
+  /* ---------- 内置常用健身动作库（按部位分类） ---------- */
+  var EXERCISE_LIBRARY = [
+    { cat:"chest", label:"胸", items:[
+      {name:"杠铃平板卧推", sets:4, reps:10, note:"沉肩收胛，控制下放"},
+      {name:"哑铃上斜卧推", sets:4, reps:12, note:"上胸主导，椅背 30°"},
+      {name:"史密斯上斜卧推", sets:4, reps:10, note:"落点锁骨下方"},
+      {name:"龙门架高位夹胸", sets:4, reps:12, note:"顶峰挤压停顿 1 秒"},
+      {name:"龙门架低位夹胸", sets:4, reps:12, note:"斜向上收紧上胸"},
+      {name:"坐姿器械推胸", sets:4, reps:12, note:"稳定发力，不锁死肘关节"},
+      {name:"蝴蝶机夹胸", sets:4, reps:12, note:"沉肩，微屈肘合拢"},
+      {name:"双杠臂屈伸（练胸）", sets:4, reps:10, note:"身体前倾，手肘略外展"},
+      {name:"哑铃平板卧推", sets:4, reps:12, note:"底部充分拉伸胸大肌"},
+      {name:"哑铃平板飞鸟", sets:3, reps:12, note:"感受胸肌牵拉，宁轻勿重"},
+      {name:"悍马机上斜推胸", sets:4, reps:10, note:"背贴紧靠垫"}
+    ]},
+    { cat:"back", label:"背", items:[
+      {name:"宽握高位下拉", sets:4, reps:12, note:"先下沉肩胛再拉杆"},
+      {name:"对握高位下拉", sets:4, reps:12, note:"贴近躯干，挤压背阔肌"},
+      {name:"单手钢线下拉", sets:4, reps:12, note:"单侧充分拉伸背阔肌"},
+      {name:"引体向上", sets:4, reps:8, note:"胸口找单杠，不借力晃动"},
+      {name:"杠铃俯身划船", sets:4, reps:10, note:"核心收紧，拉向小腹"},
+      {name:"单臂哑铃划船", sets:4, reps:12, note:"向臀部弧线拉起"},
+      {name:"坐姿绳索划船", sets:4, reps:12, note:"拉至腹部停顿夹背"},
+      {name:"T 杠划船", sets:4, reps:10, note:"背部挺直，厚背王牌"},
+      {name:"单手器械划船", sets:4, reps:12, note:"手肘贴身向后拉"},
+      {name:"直臂绳索下压", sets:4, reps:15, note:"微屈肘，专注背阔肌孤立"},
+      {name:"器械高位划船", sets:4, reps:12, note:"开肘针对上背与菱形肌"},
+      {name:"山羊挺身", sets:3, reps:15, note:"强化下背与竖脊肌"}
+    ]},
+    { cat:"shoulder", label:"肩", items:[
+      {name:"哑铃坐姿推肩", sets:4, reps:12, note:"手肘微前倾，不耸肩"},
+      {name:"史密斯过顶推肩", sets:4, reps:10, note:"下放至下巴高度"},
+      {name:"哑铃侧平举", sets:4, reps:15, note:"手肘领航，小指微低"},
+      {name:"绳索单臂侧平举", sets:4, reps:15, note:"全程保持张力"},
+      {name:"蝴蝶机反向飞鸟", sets:4, reps:15, note:"针对三角肌后束"},
+      {name:"绳索面拉（Face Pull）", sets:4, reps:15, note:"拉向眉心，外旋肩关节"},
+      {name:"俯身哑铃飞鸟", sets:4, reps:15, note:"轻重量专注后束收缩"},
+      {name:"哑铃前平举", sets:4, reps:15, note:"控制下放，不晃腰"},
+      {name:"阿诺德推肩", sets:4, reps:12, note:"旋转上推，全面刺激"},
+      {name:"杠铃立正划船", sets:3, reps:12, note:"宽握减少肩峰压力"}
+    ]},
+    { cat:"arms", label:"手臂", items:[
+      {name:"EZ 曲杆杠铃弯举", sets:4, reps:12, note:"大臂贴紧躯干"},
+      {name:"哑铃交替弯举", sets:4, reps:12, note:"上举时旋后挤压二头"},
+      {name:"哑铃锤式弯举", sets:4, reps:12, note:"对握强化肱肌与前臂"},
+      {name:"牧师凳弯举", sets:4, reps:12, note:"防借力，控制离心"},
+      {name:"上斜哑铃弯举", sets:4, reps:12, note:"充分拉长二头肌长头"},
+      {name:"坐姿绳索弯举", sets:4, reps:15, note:"顶峰停顿收缩"},
+      {name:"绳索三头下压", sets:4, reps:15, note:"底部向两侧掰开绳索"},
+      {name:"直杆三头下压", sets:4, reps:12, note:"大臂锁定不前后摆"},
+      {name:"仰卧曲杆臂屈伸", sets:4, reps:12, note:"手肘微内收"},
+      {name:"双手颈后哑铃臂屈伸", sets:4, reps:12, note:"充分拉伸三头长头"},
+      {name:"单臂绳索过顶臂屈伸", sets:3, reps:15, note:"两侧孤立补齐"}
+    ]},
+    { cat:"legs", label:"腿臀", items:[
+      {name:"杠铃深蹲", sets:4, reps:8, note:"核心绷紧，膝盖顺脚尖"},
+      {name:"倒蹬机腿举", sets:4, reps:12, note:"下放不翘屁股，膝不锁死"},
+      {name:"哈克深蹲", sets:4, reps:10, note:"股四头肌强刺激"},
+      {name:"保加利亚分腿蹲", sets:4, reps:10, note:"单腿稳定与臀腿雕刻"},
+      {name:"罗马尼亚硬拉", sets:4, reps:10, note:"屈髋为主，感受腘绳肌拉伸"},
+      {name:"坐姿腿屈伸", sets:4, reps:15, note:"顶峰停顿 1 秒"},
+      {name:"俯卧腿弯举", sets:4, reps:12, note:"髋部贴紧垫面"},
+      {name:"杠铃臀推", sets:4, reps:12, note:"顶部充分夹臀"},
+      {name:"站姿提踵", sets:4, reps:15, note:"底部拉满，顶部停顿"}
+    ]},
+    { cat:"core", label:"核心", items:[
+      {name:"悬垂举腿", sets:4, reps:12, note:"卷起骨盆而非单纯抬腿"},
+      {name:"绳索跪姿卷腹", sets:4, reps:15, note:"圆背下卷，挤压腹直肌"},
+      {name:"健腹轮", sets:3, reps:12, note:"保持骨盆后倾，不塌腰"},
+      {name:"平板支撑", sets:3, reps:null, note:"每组 60 秒，核心收紧"},
+      {name:"俄罗斯转体", sets:3, reps:20, note:"控制节奏，刺激腹斜肌"}
+    ]}
+  ];
 
   /* ---------- 默认计划数据 ---------- */
   var DEFAULT_PARTS = [
@@ -1082,11 +1192,30 @@
                       .sort(function(a,b){return b.date<a.date?-1:(b.date>a.date?1:0);});
     return list.length ? list[0].date : null;
   }
+  function daysSinceDate(dateStr){
+    if(!dateStr) return null;
+    var p = dateStr.split("-");
+    var then = new Date(+p[0], +p[1]-1, +p[2]);
+    var now = new Date(); now.setHours(0,0,0,0);
+    return Math.round((now - then) / 86400000);
+  }
+  function recoveryStatus(partId, recId){
+    var lastD = lastDoneDate(partId);
+    var days = daysSinceDate(lastD);
+    if(days === 0) return { text:"今日已练", cls:"badge muted" };
+    if(days === 1) return { text:"恢复中 · 昨日已练", cls:"badge warn" };
+    if(days === 2) return { text:"基本恢复", cls:"badge muted" };
+    if(recId && partId === recId) return { text:"状态满格 · 建议今天练", cls:"badge" };
+    if(days != null && days >= 3) return { text:"已恢复", cls:"badge" };
+    return null;
+  }
   function recommendedPartId(){
     if(!records.length) return null;
     var best = null, bestDate = "9999-99-99";
     PARTS.forEach(function(p){
       var d = lastDoneDate(p.id) || "0000-00-00";
+      var days = daysSinceDate(lastDoneDate(p.id));
+      if(days !== null && days < 2) return;
       if(d < bestDate){ bestDate = d; best = p.id; }
     });
     return best;
@@ -1098,11 +1227,12 @@
       var lastD = lastDoneDate(p.id);
       var lastTxt = lastD ? "上次 " + fmtDate(lastD) : "尚未开始";
       var isRec = recId && p.id === recId;
+      var status = recoveryStatus(p.id, recId);
       var wideCls = (PARTS.length % 2 === 1 && i === PARTS.length - 1) ? " wide" : "";
       return '<button class="part-card'+wideCls+(isRec?' recommended':'')+'" data-start="'+esc(p.id)+'" aria-label="开始'+esc(p.name)+'">'+
         '<span class="part-ico">'+partIcon(p.id, p.char)+'</span>'+
         '<span class="part-main"><span class="part-name-row"><span class="part-name">'+esc(p.name)+'</span>'+
-        (isRec?'<span class="badge">建议今天练</span>':'')+'</span>'+
+        (status?'<span class="'+status.cls+'">'+esc(status.text)+'</span>':'')+'</span>'+
         '<span class="part-sub" style="display:block">'+esc(p.sub)+'</span>'+
         '<span class="part-meta" style="display:block">'+p.exercises.length+' 动作 · '+totalSets(p)+' 组 · '+lastTxt+'</span></span>'+
         '<span class="start-pill">'+ICO_PLAY+'开始</span></button>';
@@ -1113,15 +1243,31 @@
     }
   }
 
-  /* ---------- 计划页 & 自定义编辑 ---------- */
+  /* ---------- 计划页 & 自定义编辑（含内置常用动作库快选） ---------- */
+  function defaultLibCat(partId){
+    for(var i=0;i<EXERCISE_LIBRARY.length;i++){
+      if(EXERCISE_LIBRARY[i].cat === partId) return partId;
+    }
+    return "chest";
+  }
+
   function openExerciseEditor(partId, exIdx){
     var part = partById(partId);
     if(!part) return;
     var isNew = exIdx == null;
     var ex = isNew ? { name:"", sets:4, reps:12, target:"", note:"" } : part.exercises[exIdx];
+    var presetHtml = isNew
+      ? '<div class="preset-box">'+
+          '<div class="preset-top"><span>从常用动作库快选（点一下自动填充）</span></div>'+
+          '<input class="preset-search" id="presetSearch" type="search" placeholder="搜索动作，如 卧推 / 下拉 / 飞鸟">'+
+          '<div class="preset-cats" id="presetCats"></div>'+
+          '<div class="preset-list" id="presetList"></div>'+
+        '</div>'
+      : '';
     showSheet(
       '<h2>'+(isNew ? '新增动作 · ' : '编辑动作 · ')+esc(part.name)+'</h2>'+
-      '<div class="form-grid" style="margin-top:12px">'+
+      presetHtml+
+      '<div class="form-grid" style="margin-top:10px">'+
         '<label class="full">动作名称<input id="edName" type="text" maxlength="40" value="'+esc(ex.name)+'" placeholder="例如 杠铃卧推"></label>'+
         '<label>组数<input id="edSets" type="number" inputmode="numeric" min="1" max="20" value="'+esc(ex.sets)+'"></label>'+
         '<label>默认每组次数（可留空）<input id="edReps" type="number" inputmode="numeric" min="1" max="500" value="'+esc(ex.reps==null?'':ex.reps)+'" placeholder="力竭可留空"></label>'+
@@ -1130,6 +1276,61 @@
       '</div>'+
       '<div class="btn-row"><button class="btn primary" id="edSave">保存</button><button class="btn" id="edCancel">取消</button></div>'
     );
+
+    if(isNew){
+      var curCat = defaultLibCat(partId);
+      var selectedName = "";
+      function renderPresets(){
+        var kw = ($("presetSearch").value || "").trim().toLowerCase();
+        $("presetCats").innerHTML = EXERCISE_LIBRARY.map(function(g){
+          return '<button type="button" class="chip" data-lib-cat="'+g.cat+'" aria-pressed="'+(!kw && g.cat===curCat?'true':'false')+'">'+esc(g.label)+'</button>';
+        }).join("");
+        var catBtns = $("presetCats").querySelectorAll("[data-lib-cat]");
+        for(var i=0;i<catBtns.length;i++){
+          catBtns[i].addEventListener("click", function(){
+            curCat = this.getAttribute("data-lib-cat");
+            $("presetSearch").value = "";
+            renderPresets();
+          });
+        }
+        var pool = [];
+        if(kw){
+          EXERCISE_LIBRARY.forEach(function(g){
+            g.items.forEach(function(it){
+              if(it.name.toLowerCase().indexOf(kw) !== -1 || (it.note && it.note.toLowerCase().indexOf(kw) !== -1)){
+                pool.push(it);
+              }
+            });
+          });
+        } else {
+          EXERCISE_LIBRARY.forEach(function(g){ if(g.cat === curCat) pool = g.items; });
+        }
+        if(!pool.length){
+          $("presetList").innerHTML = '<span style="font-size:12px;color:var(--muted);padding:4px 0">没搜到内置动作，可以直接在下方手动输入</span>';
+          return;
+        }
+        $("presetList").innerHTML = pool.map(function(it, idx){
+          return '<button type="button" class="preset-item'+(it.name===selectedName?' selected':'')+'" data-lib-idx="'+idx+'">'+esc(it.name)+'</button>';
+        }).join("");
+        var itemBtns = $("presetList").querySelectorAll("[data-lib-idx]");
+        for(var j=0;j<itemBtns.length;j++){
+          itemBtns[j].addEventListener("click", function(){
+            var pick = pool[+this.getAttribute("data-lib-idx")];
+            if(!pick) return;
+            selectedName = pick.name;
+            $("edName").value = pick.name;
+            $("edSets").value = pick.sets;
+            $("edReps").value = pick.reps == null ? "" : pick.reps;
+            $("edTarget").value = pick.sets + " 组" + (pick.reps ? " × " + pick.reps + " 次" : "");
+            $("edNote").value = pick.note || "";
+            renderPresets();
+          });
+        }
+      }
+      $("presetSearch").addEventListener("input", renderPresets);
+      renderPresets();
+    }
+
     $("edCancel").addEventListener("click", hideSheet);
     $("edSave").addEventListener("click", function(){
       var nm = $("edName").value.trim();
@@ -1599,7 +1800,86 @@
     });
   }
 
+  function buildAICoachPrompt(){
+    var now = new Date();
+    var cut = new Date(now); cut.setDate(now.getDate() - 28);
+    var cutKey = dateKey(cut);
+    var recent = records.filter(function(r){ return r.date >= cutKey; })
+                        .sort(function(a,b){ return a.date < b.date ? -1 : 1; });
+    var scopeLabel = "近 4 周（" + cutKey + " 至 " + dateKey(now) + "）";
+    if(!recent.length && records.length){
+      recent = records.slice().sort(function(a,b){ return a.date < b.date ? -1 : 1; });
+      scopeLabel = "全部历史记录";
+    }
+    var totalSec = recent.reduce(function(s,r){ return s + (r.durationSec||0); }, 0);
+    var totalSetsDone = recent.reduce(function(s,r){ return s + (r.doneSets||0); }, 0);
+    var totalVol = recent.reduce(function(s,r){ return s + calcVolume(r.logs); }, 0);
+
+    var partLines = PARTS.map(function(p){
+      var cnt = recent.filter(function(r){ return r.partId === p.id; }).length;
+      var lastD = lastDoneDate(p.id);
+      return "- " + p.name + "（" + p.sub + "，" + p.exercises.length + "个动作/" + totalSets(p) + "组）：期间练了 " + cnt + " 次" + (lastD ? "，上次 " + lastD : "，尚未记录");
+    });
+
+    var byEx = collectExerciseSeries();
+    var exLines = Object.keys(byEx).slice(0, 15).map(function(nm){
+      var arr = byEx[nm];
+      var first = arr[0], last = arr[arr.length - 1];
+      var pr = Math.max.apply(null, arr.map(function(x){ return x.maxW; }));
+      return "- " + nm + "：共 " + arr.length + " 次，PR " + pr + "kg" +
+        (arr.length > 1 ? "（从 " + first.maxW + "kg → 最新 " + last.maxW + "kg）" : "（最近 " + last.maxW + "kg）");
+    });
+
+    var logLines = recent.slice(-10).map(function(r){
+      var vol = calcVolume(r.logs);
+      return "- " + r.date + " " + r.partName + "：" + fmtDur(r.durationSec) + "，完成 " + r.doneSets + "/" + r.totalSets + " 组" + (vol ? "，容量 " + fmtNum(vol) + "kg" : "");
+    });
+
+    var out = [
+      "你是一位资深力量训练与增肌健身教练，请根据我以下的真实训练数据帮我做一次复盘并给出下周调整建议：",
+      "",
+      "【统计周期】" + scopeLabel,
+      "【总体数据】共训练 " + recent.length + " 次，累计时长 " + fmtDur(totalSec) + "，完成 " + totalSetsDone + " 组" + (totalVol ? "，总容量 " + fmtNum(totalVol) + " kg" : ""),
+      "",
+      "【当前分化计划与频次】",
+      partLines.join("\n")
+    ];
+    if(exLines.length){
+      out.push("", "【主要动作重量走势与 PR】", exLines.join("\n"));
+    }
+    if(logLines.length){
+      out.push("", "【最近训练记录】", logLines.join("\n"));
+    }
+    out.push(
+      "",
+      "【希望你帮我分析】",
+      "1. 各部位训练频率和恢复间隔是否合理？有没有明显薄弱或过度训练的部位？",
+      "2. 结合重量走势，哪些动作已经进入平台期，下周该如何安排渐进超负荷（加重/加次/换动作）？",
+      "3. 针对我的分化计划，给出 2～3 条具体可执行的下周优化建议。"
+    );
+    return out.join("\n");
+  }
+
+  function openAICoachSheet(){
+    var promptText = buildAICoachPrompt();
+    showSheet(
+      '<h2>AI 教练复盘提示词</h2>'+
+      '<p>已自动汇总你的当前计划、近 4 周频次与动作重量走势。点下方按钮复制，直接粘贴给任意 AI（ChatGPT / DeepSeek / 豆包等）即可生成专属训练复盘。</p>'+
+      '<textarea class="prompt-preview" id="aiPromptBox" readonly></textarea>'+
+      '<div class="btn-row"><button class="btn primary" id="copyAIPromptBtn">一键复制复盘提示词</button><button class="btn" id="closeAISheetBtn">关闭</button></div>'
+    );
+    $("aiPromptBox").value = promptText;
+    $("closeAISheetBtn").addEventListener("click", hideSheet);
+    $("copyAIPromptBtn").addEventListener("click", function(){
+      function done(){ hideSheet(); toast("复盘提示词已复制，快发给 AI 看看吧"); }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(promptText).then(done).catch(function(){ fallbackCopy(promptText); done(); });
+      } else { fallbackCopy(promptText); done(); }
+    });
+  }
+
   $("openBackfillBtn").addEventListener("click", openBackfillSheet);
+  $("openAICoachBtn").addEventListener("click", openAICoachSheet);
   $("openBackupBtn").addEventListener("click", openBackupSheet);
 
   function renderAllHome(){
