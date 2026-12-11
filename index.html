@@ -1273,11 +1273,12 @@
   if(!Array.isArray(records)) records = [];
   var savedWeights = loadJSON(KEY_WEIGHTS, {});
   if(!savedWeights || typeof savedWeights !== "object") savedWeights = {};
-  var prefs = loadJSON(KEY_PREFS, { theme: "auto", muted: false, restSec: -1, pushEnabled: false, pushUrl: "", clientId: "" });
-  if(!prefs || typeof prefs !== "object") prefs = { theme: "auto", muted: false, restSec: -1, pushEnabled: false, pushUrl: "", clientId: "" };
+  var DEFAULT_PUSH_URL = "https://fitness-space-push.jjie9320.workers.dev";
+  var prefs = loadJSON(KEY_PREFS, { theme: "auto", muted: false, restSec: -1, pushEnabled: false, pushUrl: DEFAULT_PUSH_URL, clientId: "" });
+  if(!prefs || typeof prefs !== "object") prefs = { theme: "auto", muted: false, restSec: -1, pushEnabled: false, pushUrl: DEFAULT_PUSH_URL, clientId: "" };
   if(typeof prefs.restSec !== "number") prefs.restSec = -1;
   if(typeof prefs.pushEnabled !== "boolean") prefs.pushEnabled = false;
-  if(typeof prefs.pushUrl !== "string") prefs.pushUrl = "";
+  if(typeof prefs.pushUrl !== "string" || !prefs.pushUrl.trim()) prefs.pushUrl = DEFAULT_PUSH_URL;
   if(!prefs.clientId){
     prefs.clientId = "fs-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
     persistPrefs();
