@@ -9,3 +9,6 @@ class_name = "RestTimerDO"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RestTimerDO"]
+
+[ai]
+binding = "AI"

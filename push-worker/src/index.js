@@ -187,6 +187,73 @@ export class RestTimerDO extends DurableObject {
   }
 }
 
+/* ---------- AI Coach (Cloudflare Workers AI + optional custom OpenAI-compatible API) ---------- */
+function cleanAiReply(text) {
+  return String(text || "")
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .trim();
+}
+
+async function runAiCoach(env, summary, question) {
+  const systemPrompt =
+    "你是一位专业、务实的力量训练与增肌私教（使用简体中文）。请结合用户提供的真实训练计划与近 4 周记录给出直接、可落地的建议。" +
+    "要求：1) 结论先行，分 3 个清晰小点回答，总字数控制在 220～420 字，方便手机单屏阅读；2) 语气鼓励、克制、不讲空话；3) 若记录为空或很少，结合当前分化计划给出起步执行重点。";
+  const userContent =
+    (summary ? `【我的训练数据】\n${String(summary).slice(0, 3500)}\n\n` : "") +
+    `【我想问】\n${String(question || "请帮我全面复盘最近的训练情况，并给出下周可执行调整建议。").slice(0, 500)}`;
+
+  const messages = [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: userContent }
+  ];
+
+  // Optional custom OpenAI-compatible API key (e.g. DeepSeek / Qwen / OpenRouter)
+  if (env.AI_API_KEY && env.AI_BASE_URL) {
+    const base = String(env.AI_BASE_URL).replace(/\/+$/, "");
+    const res = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${env.AI_API_KEY}`
+      },
+      body: JSON.stringify({
+        model: env.AI_MODEL || "deepseek-chat",
+        messages,
+        max_tokens: 900,
+        temperature: 0.7
+      })
+    });
+    if (!res.ok) throw new Error(`Upstream AI HTTP ${res.status}`);
+    const data = await res.json();
+    const content = cleanAiReply(data?.choices?.[0]?.message?.content);
+    if (!content) throw new Error("Empty AI response");
+    return { reply: content, model: env.AI_MODEL || "custom" };
+  }
+
+  if (!env.AI) throw new Error("Workers AI binding not configured");
+
+  const models = [
+    "@cf/qwen/qwen3-30b-a3b-fp8",
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+  ];
+  let lastErr = null;
+  for (const model of models) {
+    try {
+      const out = await env.AI.run(model, { messages, max_tokens: 900, temperature: 0.7 });
+      const raw =
+        (typeof out === "string" ? out : null) ||
+        out?.response ||
+        out?.choices?.[0]?.message?.content ||
+        "";
+      const content = cleanAiReply(raw);
+      if (content) return { reply: content, model };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error("All AI models failed");
+}
+
 /* ---------- HTTP Router with CORS ---------- */
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -224,6 +291,16 @@ export default {
         return json(result, result.ok ? 200 : 502);
       } catch (e) {
         return json({ ok: false, error: String(e.message || e) }, 400);
+      }
+    }
+
+    if (url.pathname === "/ai-coach" && request.method === "POST") {
+      try {
+        const { summary, question } = await request.json();
+        const result = await runAiCoach(env, summary, question);
+        return json({ ok: true, reply: result.reply, model: result.model });
+      } catch (e) {
+        return json({ ok: false, error: String(e.message || e) }, 502);
       }
     }
 

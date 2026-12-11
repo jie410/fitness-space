@@ -368,6 +368,23 @@
     color:var(--ink); font-family:inherit; font-size:14px; line-height:1.55;
     resize:none; margin-top:6px;
   }
+  .ai-chips{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px}
+  .ai-chips .chip{padding:5px 11px; min-height:32px; font-size:12px}
+  .ai-input-row{display:flex; gap:8px; align-items:stretch}
+  .ai-input-row input{
+    flex:1; min-width:0; padding:10px 12px; border:1px solid var(--line);
+    border-radius:12px; background:var(--surface2); font-size:16px; min-height:44px;
+  }
+  .ai-input-row .btn{flex:0 0 auto; min-height:44px; padding:0 14px; font-size:14px}
+  .ai-reply-box{
+    margin-top:12px; padding:13px 14px; border-radius:14px;
+    background:var(--surface2); border:1px solid var(--line);
+    font-size:14px; line-height:1.65; color:var(--ink);
+    max-height:42vh; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  }
+  .ai-reply-box.loading{color:var(--muted); text-align:center; padding:22px 14px}
+  .ai-reply-meta{font-size:11px; color:var(--muted); margin-bottom:8px; font-weight:700}
+  .ai-reply-box strong{color:var(--accent)}
   .sheet-tabs{
     display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
     background:var(--surface2); border:1px solid var(--line); border-radius:12px;
@@ -789,7 +806,7 @@
       </button>
       <button class="btn" id="openAICoachBtn">
         <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
-        <span>AI 复盘</span>
+        <span>AI 教练</span>
       </button>
       <button class="btn" id="openBackupBtn">
         <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
@@ -923,6 +940,7 @@
   var KEY_ACTIVE  = "fitness_space_active_v1";
   var KEY_PLAN    = "fitness_space_plan_v1";
   var KEY_PREFS   = "fitness_space_prefs_v1";
+  var KEY_AI_LAST = "fitness_space_ai_last_v1";
   var RING_CIRC   = 389.56; // 2 * PI * 62
 
   /* ---------- 3D 肌肉高亮部位图标（支持自定义部位自动智能匹配） ---------- */
@@ -2654,18 +2672,98 @@
     return out.join("\n");
   }
 
+  function formatAiHtml(text){
+    var safe = esc(text || "");
+    safe = safe.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    return safe.replace(/\n/g, "<br>");
+  }
+
   function openAICoachSheet(){
     var promptText = buildAICoachPrompt();
+    var lastSaved = loadJSON(KEY_AI_LAST, null);
+    var presets = [
+      "全面复盘近 4 周",
+      "下周怎么安全加重？",
+      "检查部位是否均衡",
+      "今天训练重点提醒"
+    ];
     showSheet(
-      '<h2>AI 教练复盘提示词</h2>'+
-      '<p>已自动汇总你的当前计划、近 4 周频次与动作重量走势。点下方按钮复制，直接粘贴给任意 AI（ChatGPT / DeepSeek / 豆包等）即可生成专属训练复盘。</p>'+
-      '<textarea class="prompt-preview" id="aiPromptBox" readonly></textarea>'+
-      '<div class="btn-row"><button class="btn primary" id="copyAIPromptBtn">一键复制复盘提示词</button><button class="btn" id="closeAISheetBtn">关闭</button></div>'
+      '<h2>AI 专属健身教练</h2>'+
+      '<p>已自动读取你的当前计划、近 4 周频次与重量走势，直接提问即可生成个性化建议。</p>'+
+      '<div class="ai-chips" id="aiChips">'+presets.map(function(q){
+        return '<button type="button" class="chip" data-ai-q="'+esc(q)+'">'+esc(q)+'</button>';
+      }).join("")+'</div>'+
+      '<div class="ai-input-row">'+
+        '<input id="aiQuestionInput" type="text" maxlength="200" placeholder="问教练任何问题，如：卧推卡关怎么破？">'+
+        '<button class="btn primary" id="askAiCoachBtn">提问</button>'+
+      '</div>'+
+      '<div class="ai-reply-box" id="aiReplyBox"></div>'+
+      '<div class="btn-row"><button class="btn sm" id="copyAIPromptBtn">复制原始数据提示词</button><button class="btn sm" id="closeAISheetBtn">关闭</button></div>'
     );
-    $("aiPromptBox").value = promptText;
+
+    function renderSavedReply(){
+      var box = $("aiReplyBox");
+      if(lastSaved && lastSaved.reply){
+        box.classList.remove("loading");
+        box.innerHTML =
+          '<div class="ai-reply-meta">上次建议 · ' + esc(lastSaved.at || "") + (lastSaved.q ? " · 「" + esc(lastSaved.q) + "」" : "") + '</div>'+
+          '<div>' + formatAiHtml(lastSaved.reply) + '</div>';
+      } else {
+        box.classList.add("loading");
+        box.textContent = "点上方快捷问题或直接输入，让 AI 教练帮你复盘";
+      }
+    }
+    renderSavedReply();
+
+    function askCoach(customQ){
+      var q = String(customQ != null ? customQ : $("aiQuestionInput").value).trim() || "请帮我全面复盘近 4 周训练情况并给出下周调整建议";
+      $("aiQuestionInput").value = q;
+      var base = cleanWorkerUrl(prefs.pushUrl || DEFAULT_PUSH_URL);
+      var btn = $("askAiCoachBtn");
+      var box = $("aiReplyBox");
+      btn.disabled = true;
+      btn.textContent = "分析中";
+      box.classList.add("loading");
+      box.textContent = "AI 教练正在结合你的训练数据分析，请稍候几秒...";
+
+      fetch(base + "/ai-coach", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ summary: promptText, question: q })
+      }).then(function(r){ return r.json(); }).then(function(res){
+        btn.disabled = false;
+        btn.textContent = "提问";
+        if(res && res.ok && res.reply){
+          var now = new Date();
+          var ts = (now.getMonth()+1)+"/"+now.getDate()+" "+String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+          lastSaved = { q: q, reply: res.reply, at: ts };
+          saveJSON(KEY_AI_LAST, lastSaved);
+          renderSavedReply();
+        } else {
+          box.classList.add("loading");
+          box.textContent = "暂时没连上 AI 教练：" + (res && res.error ? res.error : "请稍后再试");
+        }
+      }).catch(function(){
+        btn.disabled = false;
+        btn.textContent = "提问";
+        box.classList.add("loading");
+        box.textContent = "网络连接失败，请稍后重试（也可以点下方复制提示词发给外部 AI）";
+      });
+    }
+
+    var chipBtns = $("aiChips").querySelectorAll("[data-ai-q]");
+    for(var i=0;i<chipBtns.length;i++){
+      chipBtns[i].addEventListener("click", function(){
+        askCoach(this.getAttribute("data-ai-q"));
+      });
+    }
+    $("askAiCoachBtn").addEventListener("click", function(){ askCoach(); });
+    $("aiQuestionInput").addEventListener("keydown", function(e){
+      if(e.key === "Enter"){ e.preventDefault(); askCoach(); }
+    });
     $("closeAISheetBtn").addEventListener("click", hideSheet);
     $("copyAIPromptBtn").addEventListener("click", function(){
-      function done(){ hideSheet(); toast("复盘提示词已复制，快发给 AI 看看吧"); }
+      function done(){ toast("原始数据提示词已复制"); }
       if(navigator.clipboard && navigator.clipboard.writeText){
         navigator.clipboard.writeText(promptText).then(done).catch(function(){ fallbackCopy(promptText); done(); });
       } else { fallbackCopy(promptText); done(); }
