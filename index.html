@@ -511,24 +511,23 @@
     color:var(--panel-ink); font-weight:700; min-height:48px; font-size:14px;
   }
   .rest-btns button.primary-rest{background:var(--lime); color:var(--lime-ink); border-color:var(--lime)}
-  .rest-bg-btn{
-    width:100%; margin-top:10px; border-radius:12px;
-    border:1px solid rgba(200,241,105,.32); background:rgba(200,241,105,.1);
-    color:var(--lime); font-weight:700; min-height:44px; font-size:13px;
-    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  .rest-bg-status{
+    display:none; margin-top:10px; padding:7px 12px; border-radius:10px;
+    background:rgba(200,241,105,.1); border:1px solid rgba(200,241,105,.24);
+    color:var(--lime); font-size:12px; font-weight:700;
   }
-  .rest-bg-btn svg.ico{width:16px; height:16px}
+  .rest-bg-status.show{display:block}
   .guide-steps{
     background:var(--surface2); border:1px solid var(--line); border-radius:14px;
     padding:12px 14px; margin:10px 0 12px; font-size:13px; line-height:1.65; color:var(--muted);
   }
   .guide-steps strong{color:var(--ink)}
-  .toggle-row{
-    display:flex; justify-content:space-between; align-items:center; gap:12px;
-    padding:10px 12px; background:var(--surface2); border:1px solid var(--line);
-    border-radius:12px; margin-bottom:10px; font-size:14px; font-weight:700;
+  .push-status-pill{
+    display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:800;
+    padding:4px 10px; border-radius:999px; margin-bottom:10px;
+    background:var(--surface2); color:var(--muted); border:1px solid var(--line);
   }
-  .toggle-row input[type="checkbox"]{width:20px; height:20px; accent-color:var(--accent)}
+  .push-status-pill.on{background:var(--info-bg); color:var(--info-ink); border-color:transparent}
 
   /* Warm-up Phase Card */
   .warmup-card{
@@ -846,10 +845,7 @@
         <button id="restPlus">+30 秒</button>
         <button class="primary-rest" id="restSkip">开始下一组</button>
       </div>
-      <button class="rest-bg-btn" id="restBgRemindBtn">
-        <svg class="ico" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        <span>刷视频防忘：启动 iPhone 灵动岛 3 分钟提醒</span>
-      </button>
+      <div class="rest-bg-status" id="restBgStatus"></div>
     </div>
 
     <div class="current" id="currentCard">
@@ -1277,11 +1273,15 @@
   if(!Array.isArray(records)) records = [];
   var savedWeights = loadJSON(KEY_WEIGHTS, {});
   if(!savedWeights || typeof savedWeights !== "object") savedWeights = {};
-  var prefs = loadJSON(KEY_PREFS, { theme: "auto", muted: false, restSec: -1, shortcutEnabled: true, shortcutName: "健身休息3分" });
-  if(!prefs || typeof prefs !== "object") prefs = { theme: "auto", muted: false, restSec: -1, shortcutEnabled: true, shortcutName: "健身休息3分" };
+  var prefs = loadJSON(KEY_PREFS, { theme: "auto", muted: false, restSec: -1, pushEnabled: false, pushUrl: "", clientId: "" });
+  if(!prefs || typeof prefs !== "object") prefs = { theme: "auto", muted: false, restSec: -1, pushEnabled: false, pushUrl: "", clientId: "" };
   if(typeof prefs.restSec !== "number") prefs.restSec = -1;
-  if(typeof prefs.shortcutEnabled !== "boolean") prefs.shortcutEnabled = true;
-  if(typeof prefs.shortcutName !== "string" || !prefs.shortcutName.trim()) prefs.shortcutName = "健身休息3分";
+  if(typeof prefs.pushEnabled !== "boolean") prefs.pushEnabled = false;
+  if(typeof prefs.pushUrl !== "string") prefs.pushUrl = "";
+  if(!prefs.clientId){
+    prefs.clientId = "fs-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    persistPrefs();
+  }
 
   var active = null;
   var audioCtx = null;
@@ -1424,52 +1424,180 @@
     b.setAttribute("aria-pressed", prefs.muted ? "true" : "false");
     b.innerHTML = (prefs.muted ? ICO_VOL_OFF : ICO_VOL_ON) + "<span>" + (prefs.muted ? "静音" : "提示音") + "</span>";
   }
+
+  /* ---------- Web Push 后台横幅推送（零跳转） ---------- */
+  var pushSubscription = null;
+  var remotePushScheduled = false;
+
+  function cleanWorkerUrl(u){
+    return String(u || "").trim().replace(/\/+$/, "");
+  }
+  function b64uToUint8(base64String){
+    var padding = "=".repeat((4 - base64String.length % 4) % 4);
+    var base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    var raw = atob(base64);
+    var out = new Uint8Array(raw.length);
+    for(var i=0;i<raw.length;i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function setBgStatus(text){
+    var el = $("restBgStatus");
+    if(!el) return;
+    el.textContent = text || "";
+    el.classList.toggle("show", !!text);
+  }
   function applyRemindUI(){
-    $("remindCfgBtn").classList.toggle("remind-on", !!prefs.shortcutEnabled);
-    $("restBgRemindBtn").style.display = prefs.shortcutEnabled ? "" : "none";
+    var activeOn = !!(prefs.pushEnabled && prefs.pushUrl);
+    $("remindCfgBtn").classList.toggle("remind-on", activeOn);
   }
-  function triggerIOSShortcut(){
-    var nm = (prefs.shortcutName || "健身休息3分").trim();
-    var url = "shortcuts://run-shortcut?name=" + encodeURIComponent(nm);
-    window.location.href = url;
+  function loadExistingPushSub(){
+    if(!("serviceWorker" in navigator) || !("PushManager" in window)) return Promise.resolve(null);
+    return navigator.serviceWorker.ready.then(function(reg){
+      return reg.pushManager.getSubscription();
+    }).then(function(sub){
+      pushSubscription = sub || null;
+      return pushSubscription;
+    }).catch(function(){ return null; });
   }
-  function openRemindSettingsSheet(){
-    showSheet(
-      '<h2>iPhone 后台 / 灵动岛提醒</h2>'+
-      '<p>切去刷抖音或微信时，网页会被 iOS 暂停。联动 iPhone 自带「快捷指令」启动原生 3 分钟计时器，即可在<strong>灵动岛实时倒数并准时提醒</strong>。</p>'+
-      '<label class="toggle-row"><span>休息时显示「灵动岛 3 分钟提醒」按钮</span><input type="checkbox" id="scEnabled"'+(prefs.shortcutEnabled?' checked':'')+'></label>'+
-      '<div class="form-grid"><label class="full">快捷指令名称（需与 iPhone 里保持一致）<input type="text" id="scName" maxlength="30" value="'+esc(prefs.shortcutName)+'"></label></div>'+
-      '<div class="guide-steps">'+
-        '<strong>30 秒首次配置步骤：</strong><br>'+
-        '1. 点下方按钮直接跳转到 iPhone「快捷指令」新建页；<br>'+
-        '2. 底部搜索 <strong>计时</strong>（或 <strong>时钟</strong>）→ 选 <strong>开始计时</strong> → 设为 <strong>3 分钟</strong>；<br>'+
-        '3. 把指令改名为 <strong>'+esc(prefs.shortcutName)+'</strong> 点完成，以后就能一键触发！'+
-      '</div>'+
-      '<div class="btn-row"><button class="btn primary" id="goCreateShortcutBtn">跳转「快捷指令」去开启</button></div>'+
-      '<div class="btn-row"><button class="btn" id="testShortcutBtn">测试触发 3 分钟提醒</button><button class="btn" id="saveShortcutCfgBtn">保存设置</button></div>'
-    );
-    function syncCfg(){
-      prefs.shortcutEnabled = !!$("scEnabled").checked;
-      prefs.shortcutName = ($("scName").value || "").trim() || "健身休息3分";
-      persistPrefs();
-      applyRemindUI();
+  function scheduleRemotePush(delaySec, title, body){
+    if(!prefs.pushEnabled || !prefs.pushUrl || !delaySec || delaySec < 5) return;
+    var base = cleanWorkerUrl(prefs.pushUrl);
+    if(!base) return;
+    (pushSubscription ? Promise.resolve(pushSubscription) : loadExistingPushSub()).then(function(sub){
+      if(!sub) return;
+      remotePushScheduled = true;
+      var minsTxt = delaySec === 180 ? "3 分钟" : (delaySec + " 秒");
+      setBgStatus("后台横幅提醒已预约（" + minsTxt + "后）· 切去刷视频也能收到");
+      return fetch(base + "/schedule", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientId: prefs.clientId,
+          subscription: sub.toJSON ? sub.toJSON() : sub,
+          delaySec: delaySec,
+          title: title,
+          body: body
+        })
+      });
+    }).catch(function(){});
+  }
+  function cancelRemotePush(){
+    setBgStatus("");
+    if(!remotePushScheduled || !prefs.pushUrl) return;
+    remotePushScheduled = false;
+    var base = cleanWorkerUrl(prefs.pushUrl);
+    if(!base) return;
+    fetch(base + "/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clientId: prefs.clientId })
+    }).catch(function(){});
+  }
+
+  function enableWebPushFlow(workerUrl){
+    var base = cleanWorkerUrl(workerUrl);
+    if(!base || !/^https?:\/\//.test(base)){
+      toast("请先填写有效的 Cloudflare Worker 推送地址");
+      return Promise.resolve(false);
     }
-    $("goCreateShortcutBtn").addEventListener("click", function(){
-      syncCfg();
-      window.location.href = "shortcuts://create-shortcut";
+    if(!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)){
+      toast("iPhone 请先点 Safari 底部「分享 → 添加到主屏幕」，从桌面打开再开启");
+      return Promise.resolve(false);
+    }
+    prefs.pushUrl = base;
+    persistPrefs();
+    return Notification.requestPermission().then(function(perm){
+      if(perm !== "granted"){
+        toast("未允许通知权限，请在 iPhone 设置 → 通知 → 健身空间 中打开");
+        return false;
+      }
+      return fetch(base + "/vapid-public-key").then(function(r){
+        if(!r.ok) throw new Error("无法连接推送服务");
+        return r.json();
+      }).then(function(data){
+        if(!data || !data.publicKey) throw new Error("服务端未配置 VAPID 公钥");
+        return navigator.serviceWorker.ready.then(function(reg){
+          return reg.pushManager.getSubscription().then(function(existing){
+            if(existing) return existing;
+            return reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: b64uToUint8(data.publicKey)
+            });
+          });
+        });
+      }).then(function(sub){
+        pushSubscription = sub;
+        prefs.pushEnabled = true;
+        persistPrefs();
+        applyRemindUI();
+        toast("后台横幅推送已开启！");
+        return true;
+      });
+    }).catch(function(err){
+      toast("开启失败：" + (err && err.message ? err.message : "请检查 Worker 地址"));
+      return false;
     });
-    $("testShortcutBtn").addEventListener("click", function(){
-      syncCfg();
-      triggerIOSShortcut();
+  }
+
+  function openRemindSettingsSheet(){
+    var isSupported = ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window);
+    var statusText = prefs.pushEnabled && prefs.pushUrl
+      ? "● 已开启（休息时自动预约，无需跳转）"
+      : (isSupported ? "○ 未开启" : "○ 请先添加到 iPhone 主屏幕后从桌面打开");
+    showSheet(
+      '<h2>后台横幅提醒（不跳转）</h2>'+
+      '<div class="push-status-pill'+(prefs.pushEnabled && prefs.pushUrl ? ' on' : '')+'" id="pushStatusPill">'+statusText+'</div>'+
+      '<p>练完一组后<strong>完全留在当前页面不跳转</strong>，切去刷抖音或微信，休满 3 分钟（或倒计时结束）顶部自动滑落提醒；提前开始下一组会自动取消。</p>'+
+      '<div class="form-grid"><label class="full">Cloudflare Worker 推送地址<input type="url" id="pushUrlInput" value="'+esc(prefs.pushUrl)+'" placeholder="https://fitness-space-push.xxx.workers.dev"></label></div>'+
+      '<div class="guide-steps">'+
+        '<strong>不留锁屏小技巧（iPhone）：</strong><br>'+
+        '开启后打开 iPhone <strong>设置 → 通知 → 健身空间</strong>，<strong>只勾选「横幅」</strong>、关闭「锁定屏幕」和「通知中心」，就能像信息一样弹窗且锁屏干干净净！'+
+      '</div>'+
+      '<div class="btn-row"><button class="btn primary" id="enablePushBtn">'+(prefs.pushEnabled ? '重新连接并开启' : '一键开启后台横幅推送')+'</button></div>'+
+      '<div class="btn-row"><button class="btn" id="testPushBtn">发送测试横幅</button>'+
+      (prefs.pushEnabled ? '<button class="btn danger" id="disablePushBtn">关闭推送</button>' : '<button class="btn" id="closePushSheetBtn">关闭</button>')+'</div>'
+    );
+    $("enablePushBtn").addEventListener("click", function(){
+      var u = $("pushUrlInput").value;
+      enableWebPushFlow(u).then(function(ok){
+        if(ok) openRemindSettingsSheet();
+      });
     });
-    $("saveShortcutCfgBtn").addEventListener("click", function(){
-      syncCfg();
-      hideSheet();
-      toast("后台提醒设置已保存");
+    $("testPushBtn").addEventListener("click", function(){
+      var base = cleanWorkerUrl($("pushUrlInput").value || prefs.pushUrl);
+      if(!base){ toast("请先填写 Worker 地址并开启推送"); return; }
+      (pushSubscription ? Promise.resolve(pushSubscription) : loadExistingPushSub()).then(function(sub){
+        if(!sub){ toast("请先点上方「一键开启后台横幅推送」"); return; }
+        toast("正在发送测试横幅...");
+        return fetch(base + "/test", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            subscription: sub.toJSON ? sub.toJSON() : sub,
+            title: "健身空间 · 测试提醒",
+            body: "后台横幅已打通！切去刷视频 3 分钟后也会这样准时提醒你。"
+          })
+        }).then(function(r){ return r.json(); }).then(function(res){
+          if(res && res.ok) toast("已发出！请留意手机顶部横幅");
+          else toast("发送失败：" + (res && (res.error || res.status) ? (res.error || res.status) : "请检查 Worker 密钥"));
+        });
+      }).catch(function(){ toast("连接推送服务失败，请检查地址"); });
     });
+    if($("disablePushBtn")){
+      $("disablePushBtn").addEventListener("click", function(){
+        cancelRemotePush();
+        prefs.pushEnabled = false;
+        persistPrefs();
+        applyRemindUI();
+        hideSheet();
+        toast("已关闭后台横幅推送");
+      });
+    }
+    if($("closePushSheetBtn")){
+      $("closePushSheetBtn").addEventListener("click", hideSheet);
+    }
   }
   $("remindCfgBtn").addEventListener("click", openRemindSettingsSheet);
-  $("restBgRemindBtn").addEventListener("click", triggerIOSShortcut);
   $("muteBtn").addEventListener("click", function(){
     prefs.muted = !prefs.muted;
     persistPrefs();
@@ -2786,6 +2914,7 @@
       $("restArc").style.strokeDashoffset = String(RING_CIRC);
       $("restNext").textContent = "心率恢复中 · 下一组：" + ex.name + " · " + setLabel(ex, active.setIdx);
       box.classList.add("active", "zone-cool");
+      scheduleRemotePush(180, "已休满 3 分钟", "小心身体变凉，准备开始：" + ex.name + "（" + setLabel(ex, active.setIdx) + "）");
       persistActive();
       tick();
       return;
@@ -2799,6 +2928,7 @@
     $("restNext").textContent = "下一组：" + ex.name + " · " + setLabel(ex, active.setIdx);
     $("restArc").style.strokeDashoffset = "0";
     box.classList.add("active");
+    scheduleRemotePush(active.restSec, "休息结束 · 开始下一组", ex.name + " · " + setLabel(ex, active.setIdx));
     persistActive();
     tick();
   }
@@ -2806,6 +2936,7 @@
     if(active){ active.restEndsAt = 0; active.restStartedAt = 0; }
     var box = $("restBox");
     box.classList.remove("active", "zone-cool", "zone-warn");
+    cancelRemotePush();
   }
 
   function completeSet(){
@@ -3020,6 +3151,9 @@
     if(active && active.restEndsAt){
       active.restEndsAt += 30000;
       active.restTotalSec = (active.restTotalSec || active.restSec || 90) + 30;
+      var rem = Math.max(5, Math.ceil((active.restEndsAt - Date.now()) / 1000));
+      var ex = currentEx();
+      scheduleRemotePush(rem, "休息结束 · 开始下一组", ex.name + " · " + setLabel(ex, active.setIdx));
       persistActive();
       tick();
     }
@@ -3133,6 +3267,7 @@
   applyTheme();
   applyMuteUI();
   applyRemindUI();
+  loadExistingPushSub();
   if(!storageAvailable){
     var notice = $("storageNotice");
     notice.style.display = "";

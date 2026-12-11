@@ -1,4 +1,4 @@
-const CACHE_NAME = "fitness-space-v19";
+const CACHE_NAME = "fitness-space-v20";
 const ASSETS = [
   "./",
   "./index.html",
@@ -40,5 +40,35 @@ self.addEventListener("fetch", (event) => {
         return res;
       })
       .catch(() => caches.match(event.request).then((hit) => hit || caches.match("./index.html")))
+  );
+});
+
+self.addEventListener("push", (event) => {
+  let data = { title: "健身空间", body: "休息时间到，准备开始下一组！", tag: "fitness-rest" };
+  try {
+    if (event.data) data = Object.assign(data, event.data.json());
+  } catch (e) {
+    if (event.data) data.body = event.data.text();
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "健身空间", {
+      body: data.body || "",
+      icon: "./assets/app-icon-180.png",
+      badge: "./assets/app-icon-180.png",
+      tag: data.tag || "fitness-rest",
+      renotify: true
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ("focus" in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow("./");
+    })
   );
 });
