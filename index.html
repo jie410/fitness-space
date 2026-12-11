@@ -545,6 +545,14 @@
     background:var(--surface2); color:var(--muted); border:1px solid var(--line);
   }
   .push-status-pill.on{background:var(--info-bg); color:var(--info-ink); border-color:transparent}
+  .push-feedback{
+    display:none; margin-top:10px; padding:9px 12px; border-radius:10px;
+    font-size:13px; line-height:1.5; font-weight:600;
+    background:var(--surface2); color:var(--ink); border:1px solid var(--line);
+  }
+  .push-feedback.show{display:block}
+  .push-feedback.err{background:var(--warn-bg); color:var(--warn-ink); border-color:transparent}
+  .push-feedback.ok{background:var(--info-bg); color:var(--info-ink); border-color:transparent}
 
   /* Warm-up Phase Card */
   .warmup-card{
@@ -1513,29 +1521,70 @@
     }).catch(function(){});
   }
 
-  function enableWebPushFlow(workerUrl){
+  function fetchWithTimeout(url, options, ms){
+    return new Promise(function(resolve, reject){
+      var done = false;
+      var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timer = setTimeout(function(){
+        if(done) return;
+        done = true;
+        try{ if(ctrl) ctrl.abort(); }catch(e){}
+        reject(new Error("请求超时（可能是当前网络无法直连 workers.dev）"));
+      }, ms || 10000);
+      var opts = Object.assign({}, options || {});
+      if(ctrl) opts.signal = ctrl.signal;
+      fetch(url, opts).then(function(r){
+        if(done) return;
+        done = true; clearTimeout(timer); resolve(r);
+      }).catch(function(err){
+        if(done) return;
+        done = true; clearTimeout(timer); reject(err);
+      });
+    });
+  }
+
+  function enableWebPushFlow(workerUrl, onProgress){
+    function report(msg, kind){ if(onProgress) onProgress(msg, kind || ""); }
     var base = cleanWorkerUrl(workerUrl);
     if(!base || !/^https?:\/\//.test(base)){
-      toast("请先填写有效的 Cloudflare Worker 推送地址");
+      report("请先填写有效的 Cloudflare Worker 推送地址", "err");
       return Promise.resolve(false);
     }
+    var isStandalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+    var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
     if(!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)){
-      toast("iPhone 请先点 Safari 底部「分享 → 添加到主屏幕」，从桌面打开再开启");
+      if(isIOS && !isStandalone){
+        report("iPhone 必须先在 Safari 点底部「分享 → 添加到主屏幕」，再从桌面图标打开才能开启后台推送。", "err");
+      } else {
+        report("当前浏览器不支持 Web Push（iPhone 需 iOS 16.4+ 且从桌面主屏幕图标打开）。", "err");
+      }
+      return Promise.resolve(false);
+    }
+    if(Notification.permission === "denied"){
+      report("通知权限已被关闭，请打开 iPhone「设置 → 通知 → 健身空间」开启允许通知后再试。", "err");
       return Promise.resolve(false);
     }
     prefs.pushUrl = base;
     persistPrefs();
+    report("1/3 正在请求 iPhone 通知权限...");
     return Notification.requestPermission().then(function(perm){
       if(perm !== "granted"){
-        toast("未允许通知权限，请在 iPhone 设置 → 通知 → 健身空间 中打开");
+        report("未获得通知权限（状态：" + perm + "），请在 iPhone 设置 → 通知 → 健身空间 中允许。", "err");
         return false;
       }
-      return fetch(base + "/vapid-public-key").then(function(r){
-        if(!r.ok) throw new Error("无法连接推送服务");
+      report("2/3 正在连接推送服务器获取公钥...");
+      return fetchWithTimeout(base + "/vapid-public-key", { method: "GET" }, 10000).then(function(r){
+        if(!r.ok) throw new Error("推送服务返回 HTTP " + r.status);
         return r.json();
       }).then(function(data){
         if(!data || !data.publicKey) throw new Error("服务端未配置 VAPID 公钥");
-        return navigator.serviceWorker.ready.then(function(reg){
+        report("3/3 正在向苹果推送通道注册订阅...");
+        return navigator.serviceWorker.register("./sw.js").catch(function(){}).then(function(){
+          return Promise.race([
+            navigator.serviceWorker.ready,
+            new Promise(function(_, rej){ setTimeout(function(){ rej(new Error("Service Worker 初始化超时，请完全划掉后台重开再试")); }, 8000); })
+          ]);
+        }).then(function(reg){
           return reg.pushManager.getSubscription().then(function(existing){
             if(existing) return existing;
             return reg.pushManager.subscribe({
@@ -1549,11 +1598,16 @@
         prefs.pushEnabled = true;
         persistPrefs();
         applyRemindUI();
+        report("后台横幅推送已开启！现在可以点下方「发送测试横幅」试一下。", "ok");
         toast("后台横幅推送已开启！");
         return true;
       });
     }).catch(function(err){
-      toast("开启失败：" + (err && err.message ? err.message : "请检查 Worker 地址"));
+      var msg = err && err.message ? err.message : "网络异常";
+      if(/Load failed|Failed to fetch|NetworkError/i.test(msg)){
+        msg = "无法连接 workers.dev（国内部分网络会拦截该域名，可切换网络或开启代理后再试）";
+      }
+      report("开启失败：" + msg, "err");
       return false;
     });
   }
@@ -1568,6 +1622,7 @@
       '<div class="push-status-pill'+(prefs.pushEnabled && prefs.pushUrl ? ' on' : '')+'" id="pushStatusPill">'+statusText+'</div>'+
       '<p>练完一组后<strong>完全留在当前页面不跳转</strong>，切去刷抖音或微信，休满 3 分钟（或倒计时结束）顶部自动滑落提醒；提前开始下一组会自动取消。</p>'+
       '<div class="form-grid"><label class="full">Cloudflare Worker 推送地址<input type="url" id="pushUrlInput" value="'+esc(prefs.pushUrl)+'" placeholder="https://fitness-space-push.xxx.workers.dev"></label></div>'+
+      '<div class="push-feedback" id="pushFeedback"></div>'+
       '<div class="guide-steps">'+
         '<strong>不留锁屏小技巧（iPhone）：</strong><br>'+
         '开启后打开 iPhone <strong>设置 → 通知 → 健身空间</strong>，<strong>只勾选「横幅」</strong>、关闭「锁定屏幕」和「通知中心」，就能像信息一样弹窗且锁屏干干净净！'+
@@ -1576,19 +1631,33 @@
       '<div class="btn-row"><button class="btn" id="testPushBtn">发送测试横幅</button>'+
       (prefs.pushEnabled ? '<button class="btn danger" id="disablePushBtn">关闭推送</button>' : '<button class="btn" id="closePushSheetBtn">关闭</button>')+'</div>'
     );
+    function showFeedback(msg, kind){
+      var fb = $("pushFeedback");
+      if(!fb) return;
+      fb.textContent = msg;
+      fb.className = "push-feedback show" + (kind ? " " + kind : "");
+    }
     $("enablePushBtn").addEventListener("click", function(){
+      var btn = $("enablePushBtn");
       var u = $("pushUrlInput").value;
-      enableWebPushFlow(u).then(function(ok){
-        if(ok) openRemindSettingsSheet();
+      btn.disabled = true;
+      btn.textContent = "正在开启...";
+      enableWebPushFlow(u, showFeedback).then(function(ok){
+        btn.disabled = false;
+        btn.textContent = ok ? "已开启（点此重连）" : "一键开启后台横幅推送";
+        if(ok){
+          var pill = $("pushStatusPill");
+          if(pill){ pill.textContent = "● 已开启（休息时自动预约，无需跳转）"; pill.classList.add("on"); }
+        }
       });
     });
     $("testPushBtn").addEventListener("click", function(){
       var base = cleanWorkerUrl($("pushUrlInput").value || prefs.pushUrl);
-      if(!base){ toast("请先填写 Worker 地址并开启推送"); return; }
+      if(!base){ showFeedback("请先填写 Worker 地址并开启推送", "err"); return; }
+      showFeedback("正在发送测试横幅...");
       (pushSubscription ? Promise.resolve(pushSubscription) : loadExistingPushSub()).then(function(sub){
-        if(!sub){ toast("请先点上方「一键开启后台横幅推送」"); return; }
-        toast("正在发送测试横幅...");
-        return fetch(base + "/test", {
+        if(!sub){ showFeedback("请先点上方「一键开启后台横幅推送」完成订阅", "err"); return; }
+        return fetchWithTimeout(base + "/test", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -1596,11 +1665,13 @@
             title: "健身空间 · 测试提醒",
             body: "后台横幅已打通！切去刷视频 3 分钟后也会这样准时提醒你。"
           })
-        }).then(function(r){ return r.json(); }).then(function(res){
-          if(res && res.ok) toast("已发出！请留意手机顶部横幅");
-          else toast("发送失败：" + (res && (res.error || res.status) ? (res.error || res.status) : "请检查 Worker 密钥"));
+        }, 10000).then(function(r){ return r.json(); }).then(function(res){
+          if(res && res.ok) showFeedback("已发出！请留意手机顶部横幅（如果未弹出，检查 iPhone 设置 → 通知 → 健身空间）", "ok");
+          else showFeedback("发送失败：" + (res && (res.error || res.status) ? (res.error || res.status) : "请检查 Worker 密钥"), "err");
         });
-      }).catch(function(){ toast("连接推送服务失败，请检查地址"); });
+      }).catch(function(err){
+        showFeedback("连接推送服务失败：" + (err && err.message ? err.message : "请检查网络"), "err");
+      });
     });
     if($("disablePushBtn")){
       $("disablePushBtn").addEventListener("click", function(){
